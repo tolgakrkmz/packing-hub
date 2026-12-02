@@ -3,7 +3,7 @@ const MonthlyPresentation = (() => {
   const STICKERS = 'СТИКЕРИ', STATIONS = 5;
   const NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   // Manual figures the site does not record; asked in the dialog each month.
-  const INPUTS = ['profiles','dispatchedT','extrudedT','realizationT','anodizingT','sawsT','cncT','specialT','stations','trucks','trucksTarget'];
+  const INPUTS = ['profiles','dispatchedT','extrudedT','realizationT','backlogT','backlogOldT','stations','trucks','trucksTarget'];
   const addMonths = (month, count) => { const index = +month.slice(0, 4) * 12 + +month.slice(5, 7) - 1 + count; return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String(index % 12 + 1).padStart(2, '0')}`; };
   const daysIn = month => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
   const workingDays = month => Array.from({length:daysIn(month)}, (_, day) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1, day + 1)).getUTCDay()).filter(day => day > 0 && day < 6).length;
@@ -113,8 +113,8 @@ const MonthlyPresentation = (() => {
     const days = daysIn(month), weekdays = workingDays(month), stations = input('stations');
     const profiles = input('profiles'), dispatched = input('dispatchedT'), extruded = input('extrudedT');
     const realization = Number.isFinite(input('realizationT')) ? input('realizationT') : now.total;
-    const diff = extruded - realization, awaiting = input('anodizingT') + input('sawsT') + input('cncT'), outside = now.scrap + input('specialT');
-    const actual = diff - awaiting - outside;
+    // Backlog is a snapshot from the company system on the day the deck is made, split by extrusion month.
+    const diff = extruded - realization, backlog = input('backlogT'), backlogOld = input('backlogOldT');
     const stops = inMonth(downtime, month), calendarH = days * 24, downtimeH = pick('downtimeH');
     const runningH = Math.max(calendarH - downtimeH, 0), availability = runningH / calendarH, loading = stations / STATIONS;
     const perHour = runningH ? now.auto / runningH : NaN, perStation = stations ? STATIONS / stations : NaN;
@@ -131,8 +131,8 @@ const MonthlyPresentation = (() => {
       packedT:num(now.total), cases:num(now.cases), profiles:num(profiles), dispatchedT:num(dispatched),
       packedTDay:num(now.total / days, 1), casesDay:num(now.cases / days, 1), profilesDay:num(profiles / days), dispatchDay:num(dispatched / weekdays, 1),
       calendarDays:String(days), workingDays:String(weekdays),
-      extrudedT:num(extruded), realizationT:num(realization), diffT:num(diff), anodizingT:num(input('anodizingT')), sawsT:num(input('sawsT')), cncT:num(input('cncT')),
-      awaitingT:num(awaiting), scrapT:num(now.scrap), specialT:num(input('specialT')), outsideT:num(outside), actualT:num(actual), actualShare:pct(actual / diff, 0),
+      extrudedT:num(extruded), realizationT:num(realization), diffT:num(diff), scrapT:num(now.scrap),
+      backlogT:num(backlog), backlogOldT:num(backlogOld), backlogNewT:num(backlog - backlogOld), backlogDays:num(backlog / (now.total / days), 1),
       autoT:num(now.auto), manualT:num(now.manual), stickersT:num(now.stickers, 1),
       mix:months.map(row => ({name:row.name, totalT:num(row.total), autoShare:pct(row.auto / row.total), auto:finite(row.auto), manual:finite(row.manual), stickers:finite(row.stickers)})),
       calendarH:num(calendarH), downtimeH:num(downtimeH), runningH:num(runningH), downtimeShare:pct(downtimeH / calendarH),

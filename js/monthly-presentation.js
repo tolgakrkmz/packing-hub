@@ -6,7 +6,7 @@
   const dialog = document.getElementById('presentationDialog'), form = document.getElementById('presentationForm');
   const feedback = document.getElementById('presentationFeedback'), submit = document.getElementById('presentationSubmit');
   // Repeated settings only; monthly figures are entered fresh each time.
-  const REMEMBERED = ['specialLabel', 'trucksTarget'], storageKey = 'portfolio-hub-presentation-settings';
+  const REMEMBERED = ['trucksTarget'], storageKey = 'portfolio-hub-presentation-settings';
   const figures = MonthlyPresentation.EDITABLE.map(key => form.elements[key]);
   let library = null, loaded = null;
 
@@ -92,7 +92,7 @@
       const values = MonthlyPresentation.values({month, production:loaded.production, downtime:loaded.downtime, inputs, today:statisticsDay(),
         problemItems, period, counts:getPersonnelSnapshot(), goalTons, pairTeams, taskItems});
       const deck = MonthlyPresentationDeck.build(await loadLibrary(), values,
-        {improvements:form.elements.improvements.value.split('\n'), specialLabel:form.elements.specialLabel.value, photos:await evidencePhotos(values.problems, problemItems)});
+        {improvements:form.elements.improvements.value.split('\n'), reasons:form.elements.reasons.value.split('\n'), photos:await evidencePhotos(values.problems, problemItems)});
       const link = document.createElement('a');
       link.href = URL.createObjectURL(await deck.write({outputType:'blob'}));
       link.download = `packing-presentation-${month}.pptx`;
