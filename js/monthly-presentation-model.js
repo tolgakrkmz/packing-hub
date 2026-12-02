@@ -132,7 +132,7 @@ const MonthlyPresentation = (() => {
       packedTDay:num(now.total / days, 1), casesDay:num(now.cases / days, 1), profilesDay:num(profiles / days), dispatchDay:num(dispatched / weekdays, 1),
       calendarDays:String(days), workingDays:String(weekdays),
       extrudedT:num(extruded), realizationT:num(realization), diffT:num(diff), scrapT:num(now.scrap),
-      backlogT:num(backlog), backlogOldT:num(backlogOld), backlogNewT:num(backlog - backlogOld),
+      backlogT:num(backlog), backlogOldT:num(backlogOld), backlogNewT:num(backlog - backlogOld), backlogDays:num(backlog / (now.total / days), 1),
       autoT:num(now.auto), manualT:num(now.manual), stickersT:num(now.stickers, 1),
       mix:months.map(row => ({name:row.name, totalT:num(row.total), autoShare:pct(row.auto / row.total), auto:finite(row.auto), manual:finite(row.manual), stickers:finite(row.stickers)})),
       calendarH:num(calendarH), downtimeH:num(downtimeH), runningH:num(runningH), downtimeShare:pct(downtimeH / calendarH),

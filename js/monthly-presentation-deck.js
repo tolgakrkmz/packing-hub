@@ -3,7 +3,7 @@ const MonthlyPresentationDeck = (() => {
   const C = {bg:'15171B', panel:'1D2025', panel2:'22262C', border:'2C3039', text:'EDEBE3', muted:'8A8D93',
     amber:'F5A623', amberDark:'3A2C10', blue:'4F95C9', teal:'3FBFA0', coral:'E0765A', purple:'A083D6', pink:'C26B9E'};
   const FONT = 'Arial', W = 13.333, M = 0.6, GAP = 0.25, RIGHT = W - M;
-  let pages = 9; // 10 when the photo evidence slide is added; set by build.
+  let pages = 10; // 11 when the photo evidence slide is added; set by build.
   const text = (slide, value, x, y, w, h, options = {}) => slide.addText(value, {x, y, w, h, fontFace:FONT, fontSize:12, color:C.text, margin:0, valign:'top', ...options});
   const box = (slide, x, y, w, h, fill = C.panel, line = C.border) => slide.addShape('roundRect', {x, y, w, h, rectRadius:0.08, fill:{color:fill}, line:{color:line, width:0.75}});
   const bar = (slide, x, y, w, h, color) => slide.addShape('rect', {x, y, w:Math.max(w, 0.01), h, fill:{color}, line:{color, width:0}});
@@ -125,33 +125,54 @@ const MonthlyPresentationDeck = (() => {
     });
   }
 
-  // Why the difference was not packed: the backlog snapshot by extrusion month and the written reasons.
+  // The month's flow: what was extruded and not packed in the month, and why. Amber marks month figures.
   function reconciliation(pptx, v, reasons) {
-    const slide = frame(pptx, v, 4, 'Extrusion vs Packing', `Why ${v.diffT} t of ${v.monthName} extrusion were not packed`);
+    const slide = frame(pptx, v, 4, `${v.monthName}: Extrusion vs Packing`, `What was extruded in ${v.monthName} and not packed in ${v.monthName}`);
     const cols = columns(3);
-    card(slide, {...cols[0], y:1.95, h:1.75, title:'Extruded output', value:v.extrudedT, unit:'t', color:C.blue, sub:'Extrusion'});
-    card(slide, {...cols[1], y:1.95, h:1.75, title:'Packed', value:v.realizationT, unit:'t', color:C.teal, sub:'Packing'});
-    card(slide, {...cols[2], y:1.95, h:1.75, title:'Not packed', value:v.diffT, unit:'t', color:C.amber, fill:C.amberDark, line:C.amber, sub:`${v.extrudedT} t − ${v.realizationT} t`});
-    list(slide, {...cols[0], y:3.92, h:2.2, title:'Waiting for packing', total:v.backlogT, color:C.purple,
-      items:[[`From ${v.monthName}`, v.backlogNewT], ['From earlier months', v.backlogOldT]]});
-    text(slide, `Status on ${v.coverDate} · packing scrap ${v.scrapT} t not included`, cols[0].x + 0.25, 5.78, cols[0].w - 0.5, 0.25, {fontSize:9, color:C.muted});
-    const x = cols[1].x, w = RIGHT - x, top = reasons.length ? reasons.slice(0, 4) : ['Add the reasons in the presentation dialog.'];
-    box(slide, x, 3.92, w, 2.2);
-    bar(slide, x + 0.25, 4.17, 0.35, 0.05, C.coral);
-    label(slide, 'Reasons', x + 0.25, 4.32, w - 0.5);
+    card(slide, {...cols[0], y:1.95, h:1.75, title:`Extruded in ${v.monthName}`, value:v.extrudedT, unit:'t', color:C.blue, sub:'Extrusion'});
+    card(slide, {...cols[1], y:1.95, h:1.75, title:`Packed in ${v.monthName}`, value:v.realizationT, unit:'t', color:C.teal, sub:'Packing'});
+    card(slide, {...cols[2], y:1.95, h:1.75, title:`Not packed in ${v.monthName}`, value:v.diffT, unit:'t', color:C.amber, fill:C.amberDark, line:C.amber, sub:`${v.extrudedT} t − ${v.realizationT} t`});
+    const top = reasons.length ? reasons.slice(0, 4) : ['Add the reasons in the presentation dialog.'];
+    box(slide, M, 3.92, RIGHT - M, 2.2);
+    bar(slide, M + 0.25, 4.17, 0.35, 0.05, C.coral);
+    label(slide, `Why ${v.diffT} t were not packed in ${v.monthName}`, M + 0.25, 4.32, RIGHT - M - 0.5);
     top.forEach((reason, i) => {
       const y = 4.68 + i * 0.36;
-      text(slide, String(i + 1).padStart(2, '0'), x + 0.25, y, 0.4, 0.32, {fontSize:11, bold:true, color:C.coral, valign:'middle'});
-      text(slide, reason, x + 0.7, y, w - 0.95, 0.32, {fontSize:11, valign:'middle', fit:'shrink'});
+      text(slide, String(i + 1).padStart(2, '0'), M + 0.25, y, 0.4, 0.32, {fontSize:11, bold:true, color:C.coral, valign:'middle'});
+      text(slide, reason, M + 0.7, y, RIGHT - M - 0.95, 0.32, {fontSize:12, valign:'middle', fit:'shrink'});
     });
     box(slide, M, 6.27, RIGHT - M, 0.55, C.panel2);
     bar(slide, M, 6.27, 0.07, 0.55, C.amber);
-    text(slide, [{text:'KEY MESSAGE   ', options:{bold:true, color:C.amber}}, {text:`${v.diffT} t of ${v.monthName} extrusion were not packed. On ${v.coverDate}, ${v.backlogT} t wait for packing: ${v.backlogNewT} t from ${v.monthName}, ${v.backlogOldT} t from earlier months.`}],
+    text(slide, [{text:'KEY MESSAGE   ', options:{bold:true, color:C.amber}}, {text:`${v.diffT} t extruded in ${v.monthName} were not packed in ${v.monthName}. The total waiting for packing is on the next slide.`}],
+      M + 0.3, 6.27, RIGHT - M - 0.5, 0.55, {fontSize:11, valign:'middle'});
+  }
+
+  // A snapshot on the day the deck is made, from all months; purple marks backlog figures so they are not read as the month's gap.
+  function backlog(pptx, v) {
+    const slide = frame(pptx, v, 5, 'Packing Backlog', `Everything waiting for packing on ${v.coverDate} · a snapshot from all months, not a ${v.monthName} figure`);
+    const cols = columns(3);
+    card(slide, {...cols[0], y:1.95, h:1.75, title:`Waiting on ${v.coverDate}`, value:v.backlogT, unit:'t', color:C.purple, line:C.purple, sub:`Packing scrap ${v.scrapT} t not included`});
+    card(slide, {...cols[1], y:1.95, h:1.75, title:`Still waiting · from ${v.monthName}`, value:v.backlogNewT, unit:'t', color:C.purple, sub:`Extruded in ${v.monthName}, not packed yet`});
+    card(slide, {...cols[2], y:1.95, h:1.75, title:'Still waiting · older', value:v.backlogOldT, unit:'t', color:C.purple, sub:`Extruded before ${v.monthName}, not packed yet`});
+    card(slide, {...cols[0], y:3.92, h:2.2, title:'Days of packing work', value:'≈ ' + v.backlogDays, unit:'days', color:C.purple, sub:`${v.backlogT} t ÷ ${v.packedTDay} t/day packed in ${v.monthName}`});
+    const x = cols[1].x, w = RIGHT - x;
+    box(slide, x, 3.92, w, 2.2);
+    label(slide, 'How to read the two numbers', x + 0.25, 4.15, w - 0.5);
+    [[C.amber, `${v.diffT} t · in ${v.monthName}`, `Extruded in ${v.monthName} minus packed in ${v.monthName}: the month's result (previous slide).`],
+     [C.purple, `${v.backlogT} t · on ${v.coverDate}`, 'All material waiting for packing on that day, whenever it was extruded.']].forEach(([color, head, body], i) => {
+      const y = 4.55 + i * 0.75;
+      bar(slide, x + 0.25, y + 0.04, 0.07, 0.6, color);
+      text(slide, head, x + 0.45, y, w - 0.7, 0.3, {fontSize:14, bold:true, color});
+      text(slide, body, x + 0.45, y + 0.32, w - 0.7, 0.32, {fontSize:11, color:C.muted});
+    });
+    box(slide, M, 6.27, RIGHT - M, 0.55, C.panel2);
+    bar(slide, M, 6.27, 0.07, 0.55, C.purple);
+    text(slide, [{text:'KEY MESSAGE   ', options:{bold:true, color:C.purple}}, {text:`On ${v.coverDate}, ${v.backlogT} t wait for packing, about ${v.backlogDays} days of work at the ${v.monthName} pace: ${v.backlogNewT} t from ${v.monthName}, ${v.backlogOldT} t older.`}],
       M + 0.3, 6.27, RIGHT - M - 0.5, 0.55, {fontSize:11, valign:'middle'});
   }
 
   function workload(pptx, v) {
-    const slide = frame(pptx, v, 5, 'Packing Workload', 'Three-month view of how total packing volume is distributed by route');
+    const slide = frame(pptx, v, 6, 'Packing Workload', 'Three-month view of how total packing volume is distributed by route');
     const cols = columns(4);
     [['Total packed', v.packedT, C.amber], ['Automatic line', v.autoT, C.teal], ['Manual packing', v.manualT, C.blue], ['Stickers', v.stickersT, C.pink]]
       .forEach(([title, value, color], i) => card(slide, {...cols[i], y:1.92, h:1.45, title, value, unit:'t', color, size:26}));
@@ -174,7 +195,7 @@ const MonthlyPresentationDeck = (() => {
   }
 
   function automaticLine(pptx, v) {
-    const slide = frame(pptx, v, 6, 'Automatic Line Capacity Utilization', `${v.monthName} actual output: ${v.autoT} t · machine availability and station loading limit effective capacity`);
+    const slide = frame(pptx, v, 7, 'Automatic Line Capacity Utilization', `${v.monthName} actual output: ${v.autoT} t · machine availability and station loading limit effective capacity`);
     const y = 1.95, h = 1.75, w = 2.7;
     card(slide, {x:0.6, y, w, h, title:'Machine availability', value:v.availability, color:C.teal, sub:`${v.runningH} h running / ${v.calendarH} h calendar`, size:28});
     text(slide, '×', 3.35, y, 0.4, h, {fontSize:24, bold:true, color:C.muted, align:'center', valign:'middle'});
@@ -199,7 +220,7 @@ const MonthlyPresentationDeck = (() => {
   }
 
   function logistics(pptx, v, improvements) {
-    const slide = frame(pptx, v, 7, 'Logistics – Operational Improvements', 'Key actions completed during the month and the next throughput target');
+    const slide = frame(pptx, v, 8, 'Logistics – Operational Improvements', 'Key actions completed during the month and the next throughput target');
     const leftW = 6.6, x = M + leftW + GAP, w = RIGHT - x;
     box(slide, M, 1.95, leftW, 4.85);
     label(slide, `${v.monthName} improvements`, M + 0.25, 2.15, leftW - 0.5);
@@ -231,7 +252,7 @@ const MonthlyPresentationDeck = (() => {
   const LEVELS = {high:['High', C.coral], medium:['Medium', C.amber], low:['Low', C.teal]};
 
   function globalProblems(pptx, v) {
-    const p = v.problems, slide = frame(pptx, v, 8, 'Global Problems', p ? `Status on ${p.asOf} · new and resolved count ${v.monthName} · for information` : 'For information');
+    const p = v.problems, slide = frame(pptx, v, 9, 'Global Problems', p ? `Status on ${p.asOf} · new and resolved count ${v.monthName} · for information` : 'For information');
     if (!p) return unavailable(slide, 'Global problems were not available when the presentation was created.');
     // Compact figures so the proposed solutions get most of the slide.
     columns(4).forEach((col, i) => {
@@ -298,7 +319,7 @@ const MonthlyPresentationDeck = (() => {
 
   // Board photos of the listed problems as evidence, each kept in proportion inside its cell with the problem title below.
   function evidence(pptx, v, photos) {
-    const slide = frame(pptx, v, 9, 'Photo Evidence', `Photos from the Global problems board · ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`);
+    const slide = frame(pptx, v, 10, 'Photo Evidence', `Photos from the Global problems board · ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`);
     const perRow = Math.min(3, photos.length), rowCount = Math.ceil(photos.length / perRow), cols = columns(perRow), top = 1.95, cellH = (6.8 - top - GAP * (rowCount - 1)) / rowCount;
     photos.forEach((photo, i) => {
       const col = cols[i % perRow], y = top + Math.floor(i / perRow) * (cellH + GAP), roomW = col.w - 0.3, roomH = cellH - 0.65, ratio = photo.width / photo.height;
@@ -311,12 +332,12 @@ const MonthlyPresentationDeck = (() => {
   }
 
   // Hidden slides after the last page, one per photo: a click on a thumbnail opens its large version, a click on that returns to the evidence slide.
-  const ZOOM_FIRST = 11;
+  const ZOOM_FIRST = 12;
   function zoom(pptx, photo, i, count) {
     const slide = pptx.addSlide(), ratio = photo.width / photo.height, roomW = W - 2 * M, roomH = 6.3, w = Math.min(roomW, roomH * ratio), h = w / ratio, [, color] = LEVELS[photo.level] || ['', C.muted];
     slide.background = {color:C.bg};
     slide.hidden = true;
-    slide.addImage({data:photo.data, x:(W - w) / 2, y:0.35 + (roomH - h) / 2, w, h, altText:photo.title, hyperlink:{slide:9, tooltip:'Back to Photo Evidence'}});
+    slide.addImage({data:photo.data, x:(W - w) / 2, y:0.35 + (roomH - h) / 2, w, h, altText:photo.title, hyperlink:{slide:10, tooltip:'Back to Photo Evidence'}});
     slide.addShape('ellipse', {x:M, y:6.97, w:0.12, h:0.12, fill:{color}, line:{color, width:0}});
     text(slide, [{text:photo.title, options:{bold:true}}, {text:`   Photo ${i + 1} of ${count} · click the photo to return`, options:{color:C.muted}}], M + 0.22, 6.86, RIGHT - M - 0.22, 0.34, {fontSize:11, valign:'middle'});
   }
@@ -347,7 +368,7 @@ const MonthlyPresentationDeck = (() => {
 
   // improvements: lines "Title: description"; reasons: lines why the extrusion difference was not packed.
   function build(PptxGenJS, v, {improvements = [], reasons = [], photos = []} = {}) {
-    pages = photos.length ? 10 : 9;
+    pages = photos.length ? 11 : 10;
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
     pptx.title = `Packaging & Logistics – ${v.monthName} ${v.year}`;
@@ -359,7 +380,7 @@ const MonthlyPresentationDeck = (() => {
     cover(pptx, v); overview(pptx, v); performance(pptx, v); reconciliation(pptx, v, [
       // The first reason comes from the line downtime log; the user writes the rest.
       ...v.reasons.slice(0, 1).map(row => `Automatic line stopped ${v.downtimeH} h; largest cause: ${row.reason} (${row.hours} h)`),
-      ...reasons.map(line => String(line).trim()).filter(Boolean)]);
+      ...reasons.map(line => String(line).trim()).filter(Boolean)]); backlog(pptx, v);
     workload(pptx, v); automaticLine(pptx, v); logistics(pptx, v, items); globalProblems(pptx, v);
     if (photos.length) evidence(pptx, v, photos);
     people(pptx, v, pages);

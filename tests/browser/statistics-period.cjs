@@ -176,12 +176,12 @@ async function exerciseMonthlyPresentation({page, expect}) {
   // The replaced automatic line figure (5 t) flows into the totals.
   assert.ok(slide(2).includes('7 t'));
   for (const line of ['Month Performance', '66%', '7 t of 10 t goal', 'Team A', 'TASKS DUE THIS MONTH']) assert.ok(slide(3).includes(line), line);
-  assert.ok(slide(4).includes('Extrusion vs Packing') && slide(4).includes('Fictional short shift'));
-  for (const line of ['7 t', '1 t', '0 t']) assert.ok(slide(5).includes(line), line);
-  assert.ok(slide(6).includes('50.0%'));
-  assert.ok(slide(7).includes('Fictional count') && slide(7).includes('Stock checked.'));
-  assert.ok(slide(8).includes('Global Problems') && slide(8).includes('No active problems at month end.'));
-  assert.ok(slide(9).includes('Workforce') && slide(9).includes('Team A'));
+  assert.ok(slide(4).includes('October: Extrusion vs Packing') && slide(4).includes('Fictional short shift') && slide(5).includes('Packing Backlog'));
+  for (const line of ['7 t', '1 t', '0 t']) assert.ok(slide(6).includes(line), line);
+  assert.ok(slide(7).includes('50.0%'));
+  assert.ok(slide(8).includes('Fictional count') && slide(8).includes('Stock checked.'));
+  assert.ok(slide(9).includes('Global Problems') && slide(9).includes('No active problems at month end.'));
+  assert.ok(slide(10).includes('Workforce') && slide(10).includes('Team A'));
   await dialog.locator('[data-reset=autoT]').click();
   await expect(auto).toHaveValue('1.4');
   await expect(auto).not.toHaveClass(/changed/);

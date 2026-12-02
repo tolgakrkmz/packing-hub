@@ -72,7 +72,7 @@ test('problems show the board on the day the deck is made, with the month counts
 });
 
 test('the slide shows a short summary of each solution and long ones stay inside the problems box', async () => {
-  const build = async problemItems => unzipText(Buffer.from(await deck.build(PptxGenJS, september({problemItems}), {improvements:[]}).write({outputType:'arraybuffer'})))['ppt/slides/slide8.xml'];
+  const build = async problemItems => unzipText(Buffer.from(await deck.build(PptxGenJS, september({problemItems}), {improvements:[]}).write({outputType:'arraybuffer'})))['ppt/slides/slide9.xml'];
   const item = text => ({title:'Fictional', impactLevel:'high', createdAt:at('2026-09-02'), resolvedAt:null, proposals:[{at:at('2026-09-03'), text}]});
   const short = slideText(await build([item('1. Fictional training. Teach the team the steps.\n\n\t2.\tFictional rights: remove deletion from shared accounts.'),
     item('One fictional sentence about the fix. More detail nobody reads on a slide.')]));
@@ -89,22 +89,22 @@ test('the slide shows a short summary of each solution and long ones stay inside
   }
 });
 
-test('board photos add a Photo Evidence slide before Workforce and the pages count to ten', async () => {
+test('board photos add a Photo Evidence slide before Workforce and the pages count to eleven', async () => {
   const dot = 'image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const photos = [{title:'Fictional old high', level:'high', width:1600, height:1200, data:dot}, {title:'Fictional later', level:'high', width:900, height:1600, data:dot}];
   const files = unzipText(Buffer.from(await deck.build(PptxGenJS, september(), {improvements:[], photos}).write({outputType:'arraybuffer'})));
-  const nine = slideText(files['ppt/slides/slide9.xml']), ten = slideText(files['ppt/slides/slide10.xml']);
-  for (const line of ['Photo Evidence', 'Photos from the Global problems board · 2 photos', 'Fictional old high', 'Fictional later', '9 / 10']) assert.ok(nine.includes(line), nine.join(' | '));
-  assert.equal((files['ppt/slides/slide9.xml'].match(/<p:pic>/g) || []).length, 2);
-  assert.ok(ten.includes('Workforce') && ten.includes('10 / 10'), ten.join(' | '));
-  assert.ok(slideText(files['ppt/slides/slide8.xml']).includes('8 / 10'));
-  // Each thumbnail links to its hidden large slide (11, 12) and each large photo links back to slide 9.
+  const nine = slideText(files['ppt/slides/slide10.xml']), ten = slideText(files['ppt/slides/slide11.xml']);
+  for (const line of ['Photo Evidence', 'Photos from the Global problems board · 2 photos', 'Fictional old high', 'Fictional later', '10 / 11']) assert.ok(nine.includes(line), nine.join(' | '));
+  assert.equal((files['ppt/slides/slide10.xml'].match(/<p:pic>/g) || []).length, 2);
+  assert.ok(ten.includes('Workforce') && ten.includes('11 / 11'), ten.join(' | '));
+  assert.ok(slideText(files['ppt/slides/slide9.xml']).includes('9 / 11'));
+  // Each thumbnail links to its hidden large slide (12, 13) and each large photo links back to slide 10.
   const target = (n, rid) => files[`ppt/slides/_rels/slide${n}.xml.rels`].match(new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`))[1];
   const links = n => [...files[`ppt/slides/slide${n}.xml`].matchAll(/<a:hlinkClick r:id="(rId\d+)"[^>]*action="ppaction:\/\/hlinksldjump"/g)].map(([, rid]) => target(n, rid));
-  assert.deepEqual(links(9), ['slide11.xml', 'slide12.xml']);
-  for (const n of [11, 12]) { assert.match(files[`ppt/slides/slide${n}.xml`], /<p:sld [^>]*show="0"/); assert.deepEqual(links(n), ['slide9.xml']); }
-  assert.ok(slideText(files['ppt/slides/slide12.xml']).some(line => line.includes('Photo 2 of 2')));
-  assert.equal(files['ppt/slides/slide13.xml'], undefined);
+  assert.deepEqual(links(10), ['slide12.xml', 'slide13.xml']);
+  for (const n of [12, 13]) { assert.match(files[`ppt/slides/slide${n}.xml`], /<p:sld [^>]*show="0"/); assert.deepEqual(links(n), ['slide10.xml']); }
+  assert.ok(slideText(files['ppt/slides/slide13.xml']).some(line => line.includes('Photo 2 of 2')));
+  assert.equal(files['ppt/slides/slide14.xml'], undefined);
 });
 
 test('workforce counts stickers in the staff and the packed tonnage, like Statistics', () => {
@@ -146,21 +146,22 @@ test('empty inputs and months stay visible as dashes, never as NaN', () => {
   assert.deepEqual(plain(v.empty), {current:true, previous:true});
 });
 
-test('the deck has nine designed slides with the figures, native charts and editable text', async () => {
+test('the deck has ten designed slides with the figures, native charts and editable text', async () => {
   const pptx = deck.build(PptxGenJS, september(), {improvements:['Fictional count: Stock checked twice.', '', 'Fictional scanners'], reasons:['Fictional short shift', '', 'Fictional late material']});
   const files = unzipText(Buffer.from(await pptx.write({outputType:'arraybuffer'})));
-  const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => slideText(files[`ppt/slides/slide${n}.xml`]));
+  const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => slideText(files[`ppt/slides/slide${n}.xml`]));
   const has = (n, lines) => { for (const line of lines) assert.ok(slides[n].includes(line), `slide ${n + 1} lacks "${line}": ${slides[n].join(' | ')}`); };
-  assert.equal(files['ppt/slides/slide10.xml'], undefined);
+  assert.equal(files['ppt/slides/slide11.xml'], undefined);
   has(0, ['Packaging and Logistics Sector', 'September 2026', 'Prepared 02.10.2026']);
   has(1, ['1,900 t', '30 pcs', '450,000 pcs', '1,800 t', '81.8 t/day', 'Daily averages: packing totals ÷ 30 calendar days  |  dispatch ÷ 22 Mon–Fri working days']);
   has(2, ['Month Performance', '95%', '1,900 t of 2,000 t goal', '100 t below goal', '▼ -5.0%', 'Team A', '75%', '96%', 'TEAMS A–D AND STICKERS', '104%', '20% on time', '2 (1 late)']);
-  has(3, ['Extrusion vs Packing', 'Why 500 t of September extrusion were not packed', '150 t', '90 t', '60 t', 'Status on 02.10.2026 · packing scrap 20 t not included', 'Automatic line stopped 216 h; largest cause: Fictional material wait (180 h)', 'Fictional short shift', 'Fictional late material', '03']);
-  has(4, ['800 t', '1,000 t', '100.4 t', 'AL share 42.1%', 'PACKING MIX – JULY TO SEPTEMBER']);
-  has(5, ['70.0%', '40.0%', '28.0%', '216 h', 'Fictional material wait', '36 h of downtime in 2 stops.']);
-  has(6, ['Fictional count', 'Stock checked twice.', 'Fictional scanners', 'Add an improvement', '6 trucks/day', '+2 trucks/day', '+33.3%']);
-  has(7, ['Global Problems', 'Status on 20 October 2026 · new and resolved count September · for information', '3', '1 open · 2 with a solution', 'Fictional old high   110 days open', 'Active now', 'PROBLEMS BY IMPACT AND THE PROPOSED SOLUTION', 'Fictional fix', 'No solution proposed yet.', '8 / 9']);
-  has(8, ['Workforce', '17 people', 'Team A', '1,100 t', '183.3', '—', 'Stickers', '33.5', 'Headcount is the current roster. Staff 17 (automatic + manual + stickers) packed 1,900 t: 111.8 t per person.']);
+  has(3, ['September: Extrusion vs Packing', 'NOT PACKED IN SEPTEMBER', '500 t', 'WHY 500 T WERE NOT PACKED IN SEPTEMBER', 'Automatic line stopped 216 h; largest cause: Fictional material wait (180 h)', 'Fictional short shift', 'Fictional late material', '03']);
+  has(4, ['Packing Backlog', 'WAITING ON 02.10.2026', '150 t', 'STILL WAITING · FROM SEPTEMBER', '90 t', 'STILL WAITING · OLDER', '60 t', 'Packing scrap 20 t not included', '≈ 2.4 days', '150 t ÷ 63.3 t/day packed in September', '5 / 10']);
+  has(5, ['800 t', '1,000 t', '100.4 t', 'AL share 42.1%', 'PACKING MIX – JULY TO SEPTEMBER']);
+  has(6, ['70.0%', '40.0%', '28.0%', '216 h', 'Fictional material wait', '36 h of downtime in 2 stops.']);
+  has(7, ['Fictional count', 'Stock checked twice.', 'Fictional scanners', 'Add an improvement', '6 trucks/day', '+2 trucks/day', '+33.3%']);
+  has(8, ['Global Problems', 'Status on 20 October 2026 · new and resolved count September · for information', '3', '1 open · 2 with a solution', 'Fictional old high   110 days open', 'Active now', 'PROBLEMS BY IMPACT AND THE PROPOSED SOLUTION', 'Fictional fix', 'No solution proposed yet.', '9 / 10']);
+  has(9, ['Workforce', '17 people', 'Team A', '1,100 t', '183.3', '—', 'Stickers', '33.5', 'Headcount is the current roster. Staff 17 (automatic + manual + stickers) packed 1,900 t: 111.8 t per person.']);
   const charts = Object.keys(files).filter(name => /^ppt\/charts\/chart\d+\.xml$/.test(name)).map(name => files[name]);
   assert.equal(charts.length, 3);
   assert.ok(charts.some(xml => xml.includes('<c:grouping val="stacked"/>') && xml.includes('<c:v>100.4</c:v>')));
