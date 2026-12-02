@@ -125,25 +125,28 @@ const MonthlyPresentationDeck = (() => {
     });
   }
 
-  function reconciliation(pptx, v, specialLabel) {
-    const slide = frame(pptx, v, 4, 'Production-to-Packing Reconciliation', 'From extrusion output to the actual Packing-area balance');
+  // Why the difference was not packed: the backlog snapshot by extrusion month and the written reasons.
+  function reconciliation(pptx, v, reasons) {
+    const slide = frame(pptx, v, 4, 'Extrusion vs Packing', `Why ${v.diffT} t of ${v.monthName} extrusion were not packed`);
     const cols = columns(3);
     card(slide, {...cols[0], y:1.95, h:1.75, title:'Extruded output', value:v.extrudedT, unit:'t', color:C.blue, sub:'Extrusion'});
-    card(slide, {...cols[1], y:1.95, h:1.75, title:'Packing for realization', value:v.realizationT, unit:'t', color:C.teal, sub:'Packing'});
-    card(slide, {...cols[2], y:1.95, h:1.75, title:'Total difference', value:v.diffT, unit:'t', color:C.amber, sub:`${v.extrudedT} t − ${v.realizationT} t`});
-    list(slide, {...cols[0], y:3.92, h:2.2, title:'Awaiting further processing', total:v.awaitingT, color:C.purple,
-      items:[['Anodizing & paint', v.anodizingT], ['Saws', v.sawsT], ['CNC', v.cncT]]});
-    list(slide, {...cols[1], y:3.92, h:2.2, title:'Outside standard packing flow', total:v.outsideT, color:C.coral,
-      items:[['Packing scrap', v.scrapT], [specialLabel, v.specialT]]});
-    const {x, w} = cols[2];
-    box(slide, x, 3.92, w, 2.2, C.amberDark, C.amber);
-    label(slide, 'Actual for packing', x + 0.25, 4.12, w - 0.5, C.amber);
-    text(slide, [{text:v.actualT, options:{fontSize:40, bold:true, color:C.amber}}, {text:' t', options:{fontSize:16, color:C.amber}}], x + 0.25, 4.4, w - 0.5, 0.7, {valign:'middle'});
-    text(slide, 'Material physically available and waiting for Packing', x + 0.25, 5.12, w - 0.5, 0.45, {fontSize:11});
-    text(slide, `${v.actualShare} of the total difference · ${v.diffT} − ${v.awaitingT} − ${v.outsideT} = ${v.actualT} t`, x + 0.25, 5.62, w - 0.5, 0.4, {fontSize:10, color:C.muted});
+    card(slide, {...cols[1], y:1.95, h:1.75, title:'Packed', value:v.realizationT, unit:'t', color:C.teal, sub:'Packing'});
+    card(slide, {...cols[2], y:1.95, h:1.75, title:'Not packed', value:v.diffT, unit:'t', color:C.amber, fill:C.amberDark, line:C.amber, sub:`${v.extrudedT} t − ${v.realizationT} t`});
+    list(slide, {...cols[0], y:3.92, h:2.2, title:'Waiting for packing', total:v.backlogT, color:C.purple,
+      items:[[`From ${v.monthName}`, v.backlogNewT], ['From earlier months', v.backlogOldT]]});
+    text(slide, `Status on ${v.coverDate} · packing scrap ${v.scrapT} t not included`, cols[0].x + 0.25, 5.78, cols[0].w - 0.5, 0.25, {fontSize:9, color:C.muted});
+    const x = cols[1].x, w = RIGHT - x, top = reasons.length ? reasons.slice(0, 4) : ['Add the reasons in the presentation dialog.'];
+    box(slide, x, 3.92, w, 2.2);
+    bar(slide, x + 0.25, 4.17, 0.35, 0.05, C.coral);
+    label(slide, 'Reasons', x + 0.25, 4.32, w - 0.5);
+    top.forEach((reason, i) => {
+      const y = 4.68 + i * 0.36;
+      text(slide, String(i + 1).padStart(2, '0'), x + 0.25, y, 0.4, 0.32, {fontSize:11, bold:true, color:C.coral, valign:'middle'});
+      text(slide, reason, x + 0.7, y, w - 0.95, 0.32, {fontSize:11, valign:'middle', fit:'shrink'});
+    });
     box(slide, M, 6.27, RIGHT - M, 0.55, C.panel2);
     bar(slide, M, 6.27, 0.07, 0.55, C.amber);
-    text(slide, [{text:'KEY MESSAGE   ', options:{bold:true, color:C.amber}}, {text:`The ${v.diffT} t difference does not equal Packing backlog — only ${v.actualT} t is physically available on Packing areas.`}],
+    text(slide, [{text:'KEY MESSAGE   ', options:{bold:true, color:C.amber}}, {text:`${v.diffT} t of ${v.monthName} extrusion were not packed. On ${v.coverDate}, ${v.backlogT} t wait for packing: ${v.backlogNewT} t from ${v.monthName}, ${v.backlogOldT} t from earlier months.`}],
       M + 0.3, 6.27, RIGHT - M - 0.5, 0.55, {fontSize:11, valign:'middle'});
   }
 
@@ -342,8 +345,8 @@ const MonthlyPresentationDeck = (() => {
         showLegend:false, showValue:true, dataLabelColor:C.text, dataLabelFontSize:10, dataLabelFormatCode:'#,##0.0', dataLabelPosition:'outEnd'});
   }
 
-  // improvements: lines "Title: description"; specialLabel names the special production row.
-  function build(PptxGenJS, v, {improvements = [], specialLabel = '', photos = []} = {}) {
+  // improvements: lines "Title: description"; reasons: lines why the extrusion difference was not packed.
+  function build(PptxGenJS, v, {improvements = [], reasons = [], photos = []} = {}) {
     pages = photos.length ? 10 : 9;
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
@@ -353,7 +356,10 @@ const MonthlyPresentationDeck = (() => {
       const at = line.indexOf(':');
       return at > 0 ? {title:line.slice(0, at).trim(), body:line.slice(at + 1).trim()} : {title:line, body:''};
     });
-    cover(pptx, v); overview(pptx, v); performance(pptx, v); reconciliation(pptx, v, String(specialLabel).trim() || 'Special production');
+    cover(pptx, v); overview(pptx, v); performance(pptx, v); reconciliation(pptx, v, [
+      // The first reason comes from the line downtime log; the user writes the rest.
+      ...v.reasons.slice(0, 1).map(row => `Automatic line stopped ${v.downtimeH} h; largest cause: ${row.reason} (${row.hours} h)`),
+      ...reasons.map(line => String(line).trim()).filter(Boolean)]);
     workload(pptx, v); automaticLine(pptx, v); logistics(pptx, v, items); globalProblems(pptx, v);
     if (photos.length) evidence(pptx, v, photos);
     people(pptx, v, pages);
