@@ -9,8 +9,33 @@ const MonthlyPresentationDeck = (() => {
   const bar = (slide, x, y, w, h, color) => slide.addShape('rect', {x, y, w:Math.max(w, 0.01), h, fill:{color}, line:{color, width:0}});
   const label = (slide, value, x, y, w, color = C.muted) => text(slide, value.toUpperCase(), x, y, w, 0.3, {fontSize:10, bold:true, color, charSpacing:1});
   const columns = (count, x = M, width = RIGHT - M) => { const w = (width - GAP * (count - 1)) / count; return Array.from({length:count}, (_, i) => ({x:x + i * (w + GAP), w})); };
-  const chartText = {catAxisLabelColor:C.muted, valAxisLabelColor:C.muted, catAxisLabelFontFace:FONT, valAxisLabelFontFace:FONT, catAxisLabelFontSize:10, valAxisLabelFontSize:9,
-    valGridLine:{color:C.border, size:0.75}, catAxisLineShow:false, valAxisLineShow:false, plotArea:{fill:{color:C.panel}}, chartArea:{fill:{color:C.panel}}};
+
+  // Bar charts drawn with shapes: Keynote and Quick Look drop native PowerPoint charts. series: [{name, color, values}].
+  function bars(slide, {x, y, w, h, labels, series, stacked = false, digits = 0, legend = false}) {
+    const format = new Intl.NumberFormat('en-US', {minimumFractionDigits:digits, maximumFractionDigits:digits});
+    const legendH = legend ? 0.3 : 0, labelH = 0.42, top = y + 0.25, base = y + h - legendH - labelH, room = base - top;
+    const totals = labels.map((_, i) => stacked ? series.reduce((sum, row) => sum + (Number(row.values[i]) || 0), 0) : Math.max(...series.map(row => Number(row.values[i]) || 0)));
+    const max = Math.max(...totals, 0) || 1, slot = w / labels.length, barW = Math.min(slot * 0.55, 1.6);
+    slide.addShape('line', {x, y:base, w, h:0, line:{color:C.border, width:0.75}});
+    labels.forEach((name, i) => {
+      const left = x + i * slot + (slot - barW) / 2;
+      let bottom = base;
+      series.forEach(row => {
+        const value = Number(row.values[i]) || 0, height = value / max * room;
+        if (height <= 0) return;
+        bottom -= height;
+        bar(slide, left, bottom, barW, height, row.color);
+        if (stacked && height > 0.22) text(slide, format.format(value), left, bottom, barW, height, {fontSize:9, bold:true, color:'FFFFFF', align:'center', valign:'middle'});
+      });
+      if (!stacked) text(slide, format.format(totals[i]), left - 0.2, bottom - 0.26, barW + 0.4, 0.24, {fontSize:10, bold:true, align:'center', valign:'bottom'});
+      text(slide, name, x + i * slot, base + 0.06, slot, labelH - 0.06, {fontSize:9, color:C.muted, align:'center'});
+    });
+    if (legend) series.forEach((row, i) => {
+      const left = x + w / 2 - series.length * 0.8 + i * 1.6;
+      bar(slide, left, y + h - 0.2, 0.14, 0.14, row.color);
+      text(slide, row.name, left + 0.2, y + h - 0.25, 1.35, 0.24, {fontSize:10, color:C.muted, valign:'middle'});
+    });
+  }
 
   // Shared header, colour strip and footer; returns the slide for the content.
   function frame(pptx, v, page, title, subtitle) {
@@ -180,9 +205,8 @@ const MonthlyPresentationDeck = (() => {
     box(slide, M, 3.6, chartW, 3.2);
     label(slide, `Packing mix – ${v.mix[0].name} to ${v.monthName}`, M + 0.25, 3.78, chartW - 0.5);
     const labels = v.mix.map(row => row.name);
-    slide.addChart(pptx.ChartType.bar, [['Automatic line', 'auto'], ['Manual packing', 'manual'], ['Stickers', 'stickers']].map(([name, key]) => ({name, labels, values:v.mix.map(row => row[key])})),
-      {x:M + 0.15, y:4.1, w:chartW - 0.3, h:2.6, barDir:'col', barGrouping:'stacked', barGapWidthPct:60, chartColors:[C.teal, C.blue, C.pink], ...chartText,
-        showLegend:true, legendPos:'b', legendColor:C.muted, legendFontFace:FONT, legendFontSize:10, showValue:true, dataLabelColor:'FFFFFF', dataLabelFontSize:9, dataLabelFormatCode:'#,##0'});
+    bars(slide, {x:M + 0.25, y:4.1, w:chartW - 0.5, h:2.6, labels, stacked:true, legend:true,
+      series:[['Automatic line', 'auto', C.teal], ['Manual packing', 'manual', C.blue], ['Stickers', 'stickers', C.pink]].map(([name, key, color]) => ({name, color, values:v.mix.map(row => row[key])}))});
     const x = M + chartW + GAP, w = RIGHT - x;
     box(slide, x, 3.6, w, 3.2);
     label(slide, 'Monthly totals', x + 0.25, 3.78, w - 0.5);
@@ -206,9 +230,7 @@ const MonthlyPresentationDeck = (() => {
     const chartW = 7.4;
     box(slide, M, 3.9, chartW, 2.93);
     label(slide, 'Linearized output scenarios, tonnes', M + 0.25, 4.07, chartW - 0.5);
-    slide.addChart(pptx.ChartType.bar, [{name:'Estimated output (t)', labels:v.scenarios.map(row => row.label), values:v.scenarios.map(row => row.value)}],
-      {x:M + 0.15, y:4.35, w:chartW - 0.3, h:2.1, barDir:'col', barGapWidthPct:70, chartColors:[C.amber], ...chartText, catAxisLabelFontSize:9,
-        showLegend:false, showValue:true, dataLabelColor:C.text, dataLabelFontSize:10, dataLabelFormatCode:'#,##0', dataLabelPosition:'outEnd'});
+    bars(slide, {x:M + 0.25, y:4.35, w:chartW - 0.5, h:2.1, labels:v.scenarios.map(row => row.label), series:[{name:'Estimated output (t)', color:C.amber, values:v.scenarios.map(row => row.value)}]});
     text(slide, 'Assumption: output scales linearly with operating hours and active stations. A theoretical scenario, not OEE.', M + 0.25, 6.48, chartW - 0.5, 0.3, {fontSize:9, color:C.muted});
     const x = M + chartW + GAP, cw = RIGHT - x;
     box(slide, x, 3.9, cw, 2.93);
@@ -361,9 +383,7 @@ const MonthlyPresentationDeck = (() => {
       M + 0.25, 6.45, leftW - 0.5, 0.3, {fontSize:9, color:C.muted});
     box(slide, x, 3.62, w, 3.18);
     label(slide, 'Packed tonnage per person', x + 0.25, 3.79, w - 0.5);
-    slide.addChart(pptx.ChartType.bar, [{name:'t / person', labels:f.teams.map(row => row.team), values:f.teams.map(row => row.perPerson)}],
-      {x:x + 0.15, y:4.1, w:w - 0.3, h:2.6, barDir:'col', barGapWidthPct:70, chartColors:[C.amber], ...chartText,
-        showLegend:false, showValue:true, dataLabelColor:C.text, dataLabelFontSize:10, dataLabelFormatCode:'#,##0.0', dataLabelPosition:'outEnd'});
+    bars(slide, {x:x + 0.25, y:4.1, w:w - 0.5, h:2.6, digits:1, labels:f.teams.map(row => row.team), series:[{name:'t / person', color:C.amber, values:f.teams.map(row => row.perPerson)}]});
   }
 
   // improvements: lines "Title: description"; reasons: lines why the extrusion difference was not packed.
@@ -385,5 +405,5 @@ const MonthlyPresentationDeck = (() => {
     photos.forEach((photo, i) => zoom(pptx, photo, i, photos.length));
     return pptx;
   }
-  return {build};
+  return {build, bars};
 })();
