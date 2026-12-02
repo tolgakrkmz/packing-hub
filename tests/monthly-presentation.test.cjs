@@ -146,7 +146,7 @@ test('empty inputs and months stay visible as dashes, never as NaN', () => {
   assert.deepEqual(plain(v.empty), {current:true, previous:true});
 });
 
-test('the deck has ten designed slides with the figures, native charts and editable text', async () => {
+test('the deck has ten designed slides with the figures, shape-drawn charts and editable text', async () => {
   const pptx = deck.build(PptxGenJS, september(), {improvements:['Fictional count: Stock checked twice.', '', 'Fictional scanners'], reasons:['Fictional short shift', '', 'Fictional late material']});
   const files = unzipText(Buffer.from(await pptx.write({outputType:'arraybuffer'})));
   const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => slideText(files[`ppt/slides/slide${n}.xml`]));
@@ -162,9 +162,8 @@ test('the deck has ten designed slides with the figures, native charts and edita
   has(7, ['Fictional count', 'Stock checked twice.', 'Fictional scanners', 'Add an improvement', '6 trucks/day', '+2 trucks/day', '+33.3%']);
   has(8, ['Global Problems', 'Status on 20 October 2026 · new and resolved count September · for information', '3', '1 open · 2 with a solution', 'Fictional old high   110 days open', 'Active now', 'PROBLEMS BY IMPACT AND THE PROPOSED SOLUTION', 'Fictional fix', 'No solution proposed yet.', '9 / 10']);
   has(9, ['Workforce', '17 people', 'Team A', '1,100 t', '183.3', '—', 'Stickers', '33.5', 'Headcount is the current roster. Staff 17 (automatic + manual + stickers) packed 1,900 t: 111.8 t per person.']);
-  const charts = Object.keys(files).filter(name => /^ppt\/charts\/chart\d+\.xml$/.test(name)).map(name => files[name]);
-  assert.equal(charts.length, 3);
-  assert.ok(charts.some(xml => xml.includes('<c:grouping val="stacked"/>') && xml.includes('<c:v>100.4</c:v>')));
-  assert.ok(charts.some(xml => xml.includes('<c:v>2857.1</c:v>')));
-  assert.ok(Object.keys(files).some(name => name.startsWith('ppt/embeddings/')), 'charts keep editable data');
+  // Charts are shapes, not native charts, so Keynote and Quick Look show them too.
+  assert.ok(!Object.keys(files).some(name => /^ppt\/charts\/chart\d+\.xml$/.test(name)));
+  has(5, ['800', '1,000', 'Automatic line', 'Manual packing', 'Stickers']);
+  has(6, ['800', '2,000', '1,143', '2,857', 'Full calendar\n720 h × 5'.split('\n')[0]]);
 });
