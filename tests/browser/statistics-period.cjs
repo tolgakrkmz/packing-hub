@@ -162,7 +162,8 @@ async function exerciseMonthlyPresentation({page, expect}) {
   await auto.fill('5');
   await expect(auto).toHaveClass(/changed/);
   await dialog.locator('input[name=stations]').fill('2.5');
-  await dialog.locator('input[name=specialLabel]').fill('Fictional special line');
+  await dialog.locator('input[name=trucksTarget]').fill('9');
+  await dialog.locator('textarea[name=reasons]').fill('Fictional short shift');
   await dialog.locator('textarea[name=improvements]').fill('Fictional count: Stock checked.');
   const download = page.waitForEvent('download');
   await page.locator('#presentationSubmit').click();
@@ -175,7 +176,7 @@ async function exerciseMonthlyPresentation({page, expect}) {
   // The replaced automatic line figure (5 t) flows into the totals.
   assert.ok(slide(2).includes('7 t'));
   for (const line of ['Month Performance', '66%', '7 t of 10 t goal', 'Team A', 'TASKS DUE THIS MONTH']) assert.ok(slide(3).includes(line), line);
-  assert.ok(slide(4).includes('Fictional special line'));
+  assert.ok(slide(4).includes('Extrusion vs Packing') && slide(4).includes('Fictional short shift'));
   for (const line of ['7 t', '1 t', '0 t']) assert.ok(slide(5).includes(line), line);
   assert.ok(slide(6).includes('50.0%'));
   assert.ok(slide(7).includes('Fictional count') && slide(7).includes('Stock checked.'));
@@ -188,7 +189,7 @@ async function exerciseMonthlyPresentation({page, expect}) {
   // Repeated settings return on the next visit; monthly figures do not.
   await page.reload();
   await page.locator('#presentationBtn').click();
-  await expect(dialog.locator('input[name=specialLabel]')).toHaveValue('Fictional special line');
+  await expect(dialog.locator('input[name=trucksTarget]')).toHaveValue('9');
   await expect(dialog.locator('input[name=stations]')).toHaveValue('');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

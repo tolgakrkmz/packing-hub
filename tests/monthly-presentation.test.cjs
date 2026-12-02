@@ -19,7 +19,7 @@ const production = [
 ];
 const downtime = [{date:'2026-09-02', durationMin:180 * 60, reason:'Fictional material wait'}, {date:'2026-09-20', durationMin:30 * 60, reason:'Fictional changeover'},
   {date:'2026-09-21', durationMin:6 * 60, reason:'Fictional changeover'}, {date:'2026-08-31', durationMin:600, reason:'Fictional old stop'}];
-const inputs = {profiles:'450000', dispatchedT:'1800', extrudedT:'2400', realizationT:'1900', anodizingT:'20', sawsT:'50', cncT:'30', specialT:'100',
+const inputs = {profiles:'450000', dispatchedT:'1800', extrudedT:'2400', realizationT:'1900', backlogT:'150', backlogOldT:'60',
   stations:'2', trucks:'6', trucksTarget:'8'};
 // Fictional problems and roster counts; instants are UTC for readability.
 const at = date => Date.parse(date + 'T12:00:00Z');
@@ -124,8 +124,8 @@ test('monthly values add the packing routes and the reconciliation', () => {
     {name:'August', totalT:'2,000', autoShare:'45.0%', auto:900, manual:1100, stickers:0},
     {name:'September', totalT:'1,900', autoShare:'42.1%', auto:800, manual:1000, stickers:100.4}]);
   assert.deepEqual([v.calendarDays, v.workingDays, v.dispatchDay, v.profilesDay], ['30', '22', '81.8', '15,000']);
-  // Scrap comes from the reports: 20 t + 100 t special production = 120 t outside the standard flow.
-  assert.deepEqual([v.diffT, v.awaitingT, v.scrapT, v.outsideT, v.actualT, v.actualShare], ['500', '100', '20', '120', '280', '56%']);
+  // Backlog snapshot 150 t, 60 t of it from earlier months, so 90 t from September.
+  assert.deepEqual([v.diffT, v.scrapT, v.backlogT, v.backlogOldT, v.backlogNewT], ['500', '20', '150', '60', '90']);
 });
 
 test('automatic line utilization, scenarios and reasons follow downtime and stations', () => {
@@ -147,7 +147,7 @@ test('empty inputs and months stay visible as dashes, never as NaN', () => {
 });
 
 test('the deck has nine designed slides with the figures, native charts and editable text', async () => {
-  const pptx = deck.build(PptxGenJS, september(), {improvements:['Fictional count: Stock checked twice.', '', 'Fictional scanners'], specialLabel:'Fictional line'});
+  const pptx = deck.build(PptxGenJS, september(), {improvements:['Fictional count: Stock checked twice.', '', 'Fictional scanners'], reasons:['Fictional short shift', '', 'Fictional late material']});
   const files = unzipText(Buffer.from(await pptx.write({outputType:'arraybuffer'})));
   const slides = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => slideText(files[`ppt/slides/slide${n}.xml`]));
   const has = (n, lines) => { for (const line of lines) assert.ok(slides[n].includes(line), `slide ${n + 1} lacks "${line}": ${slides[n].join(' | ')}`); };
@@ -155,7 +155,7 @@ test('the deck has nine designed slides with the figures, native charts and edit
   has(0, ['Packaging and Logistics Sector', 'September 2026', 'Prepared 02.10.2026']);
   has(1, ['1,900 t', '30 pcs', '450,000 pcs', '1,800 t', '81.8 t/day', 'Daily averages: packing totals ÷ 30 calendar days  |  dispatch ÷ 22 Mon–Fri working days']);
   has(2, ['Month Performance', '95%', '1,900 t of 2,000 t goal', '100 t below goal', '▼ -5.0%', 'Team A', '75%', '96%', 'TEAMS A–D AND STICKERS', '104%', '20% on time', '2 (1 late)']);
-  has(3, ['Fictional line', '100 t', '280 t', '56% of the total difference · 500 − 100 − 120 = 280 t']);
+  has(3, ['Extrusion vs Packing', 'Why 500 t of September extrusion were not packed', '150 t', '90 t', '60 t', 'Status on 02.10.2026 · packing scrap 20 t not included', 'Automatic line stopped 216 h; largest cause: Fictional material wait (180 h)', 'Fictional short shift', 'Fictional late material', '03']);
   has(4, ['800 t', '1,000 t', '100.4 t', 'AL share 42.1%', 'PACKING MIX – JULY TO SEPTEMBER']);
   has(5, ['70.0%', '40.0%', '28.0%', '216 h', 'Fictional material wait', '36 h of downtime in 2 stops.']);
   has(6, ['Fictional count', 'Stock checked twice.', 'Fictional scanners', 'Add an improvement', '6 trucks/day', '+2 trucks/day', '+33.3%']);
