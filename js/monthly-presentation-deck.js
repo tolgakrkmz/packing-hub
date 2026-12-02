@@ -377,10 +377,8 @@ const MonthlyPresentationDeck = (() => {
       const at = line.indexOf(':');
       return at > 0 ? {title:line.slice(0, at).trim(), body:line.slice(at + 1).trim()} : {title:line, body:''};
     });
-    cover(pptx, v); overview(pptx, v); performance(pptx, v); reconciliation(pptx, v, [
-      // The first reason comes from the line downtime log; the user writes the rest.
-      ...v.reasons.slice(0, 1).map(row => `Automatic line stopped ${v.downtimeH} h; largest cause: ${row.reason} (${row.hours} h)`),
-      ...reasons.map(line => String(line).trim()).filter(Boolean)]); backlog(pptx, v);
+    cover(pptx, v); overview(pptx, v); performance(pptx, v); // Downtime reasons are Bulgarian site labels, so the user writes every reason in English.
+    reconciliation(pptx, v, reasons.map(line => String(line).trim()).filter(Boolean)); backlog(pptx, v);
     workload(pptx, v); automaticLine(pptx, v); logistics(pptx, v, items); globalProblems(pptx, v);
     if (photos.length) evidence(pptx, v, photos);
     people(pptx, v, pages);
