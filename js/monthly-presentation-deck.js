@@ -3,7 +3,7 @@ const MonthlyPresentationDeck = (() => {
   const C = {bg:'15171B', panel:'1D2025', panel2:'22262C', border:'2C3039', text:'EDEBE3', muted:'8A8D93',
     amber:'F5A623', amberDark:'3A2C10', blue:'4F95C9', teal:'3FBFA0', coral:'E0765A', purple:'A083D6', pink:'C26B9E'};
   const FONT = 'Arial', W = 13.333, M = 0.6, GAP = 0.25, RIGHT = W - M;
-  let pages = 10; // 11 when the photo evidence slide is added; set by build.
+  let pages = 11; // 12 when the photo evidence slide is added; set by build.
   const text = (slide, value, x, y, w, h, options = {}) => slide.addText(value, {x, y, w, h, fontFace:FONT, fontSize:12, color:C.text, margin:0, valign:'top', ...options});
   const box = (slide, x, y, w, h, fill = C.panel, line = C.border) => slide.addShape('roundRect', {x, y, w, h, rectRadius:0.08, fill:{color:fill}, line:{color:line, width:0.75}});
   const bar = (slide, x, y, w, h, color) => slide.addShape('rect', {x, y, w:Math.max(w, 0.01), h, fill:{color}, line:{color, width:0}});
@@ -80,7 +80,8 @@ const MonthlyPresentationDeck = (() => {
     text(slide, body, x + 0.6, y + 0.32, w - 0.6, 0.7, {fontSize:11, color:C.muted});
   }
 
-  function cover(pptx, v) {
+  // Cover and closing slide share the colour strip, the bar motif and the route legend.
+  function titleSlide(pptx) {
     const slide = pptx.addSlide();
     slide.background = {color:C.bg};
     [C.amber, C.teal, C.blue, C.purple].forEach((color, i) => bar(slide, i * W / 4, 0, W / 4, 0.07, color));
@@ -90,15 +91,26 @@ const MonthlyPresentationDeck = (() => {
       bar(slide, 8.75, 1.55 + i * 0.95, 3.6, 0.42, C.panel2);
       bar(slide, 8.75, 1.55 + i * 0.95, w, 0.42, color);
     });
-    label(slide, 'Monthly report', M, 1.9, 7, C.amber);
-    text(slide, 'Packaging and Logistics Sector', M, 2.3, 7.3, 1.75, {fontSize:44, bold:true, valign:'bottom'});
-    text(slide, `${v.monthName} ${v.year}`, M, 4.2, 7.3, 0.55, {fontSize:26, bold:true, color:C.amber});
-    text(slide, v.coverDate ? `Prepared ${v.coverDate}` : '', M, 4.85, 7.3, 0.35, {fontSize:13, color:C.muted});
     [['Packing', C.amber], ['Automatic line', C.teal], ['Stickers', C.pink], ['Downtime', C.coral], ['Logistics', C.blue]].forEach(([name, color], i) => {
       slide.addShape('ellipse', {x:M + i * 1.5, y:6.3, w:0.14, h:0.14, fill:{color}, line:{color, width:0}});
       text(slide, name, M + 0.24 + i * 1.5, 6.22, 1.25, 0.3, {fontSize:10, color:C.muted, valign:'middle'});
     });
     text(slide, 'Package Hub', M, 7.1, 6, 0.25, {fontSize:9, color:C.muted});
+    return slide;
+  }
+
+  function cover(pptx, v) {
+    const slide = titleSlide(pptx);
+    label(slide, 'Monthly report', M, 1.9, 7, C.amber);
+    text(slide, 'Packaging and Logistics Sector', M, 2.3, 7.3, 1.75, {fontSize:44, bold:true, valign:'bottom'});
+    text(slide, `${v.monthName} ${v.year}`, M, 4.2, 7.3, 0.55, {fontSize:26, bold:true, color:C.amber});
+    text(slide, v.coverDate ? `Prepared ${v.coverDate}` : '', M, 4.85, 7.3, 0.35, {fontSize:13, color:C.muted});
+  }
+
+  function closing(pptx, v) {
+    const slide = titleSlide(pptx);
+    text(slide, 'Thank you', M, 2.3, 7.3, 1.75, {fontSize:54, bold:true, valign:'bottom'});
+    text(slide, `Packaging and Logistics Sector · ${v.monthName} ${v.year}`, M, 4.2, 7.5, 0.55, {fontSize:22, bold:true, color:C.amber});
   }
 
   function overview(pptx, v) {
@@ -354,7 +366,7 @@ const MonthlyPresentationDeck = (() => {
   }
 
   // Hidden slides after the last page, one per photo: a click on a thumbnail opens its large version, a click on that returns to the evidence slide.
-  const ZOOM_FIRST = 12;
+  const ZOOM_FIRST = 13;
   function zoom(pptx, photo, i, count) {
     const slide = pptx.addSlide(), ratio = photo.width / photo.height, roomW = W - 2 * M, roomH = 6.3, w = Math.min(roomW, roomH * ratio), h = w / ratio, [, color] = LEVELS[photo.level] || ['', C.muted];
     slide.background = {color:C.bg};
@@ -388,7 +400,7 @@ const MonthlyPresentationDeck = (() => {
 
   // improvements: lines "Title: description"; reasons: lines why the extrusion difference was not packed.
   function build(PptxGenJS, v, {improvements = [], reasons = [], photos = []} = {}) {
-    pages = photos.length ? 11 : 10;
+    pages = photos.length ? 12 : 11;
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
     pptx.title = `Packaging & Logistics – ${v.monthName} ${v.year}`;
@@ -401,7 +413,8 @@ const MonthlyPresentationDeck = (() => {
     reconciliation(pptx, v, reasons.map(line => String(line).trim()).filter(Boolean)); backlog(pptx, v);
     workload(pptx, v); automaticLine(pptx, v); logistics(pptx, v, items); globalProblems(pptx, v);
     if (photos.length) evidence(pptx, v, photos);
-    people(pptx, v, pages);
+    people(pptx, v, pages - 1);
+    closing(pptx, v);
     photos.forEach((photo, i) => zoom(pptx, photo, i, photos.length));
     return pptx;
   }

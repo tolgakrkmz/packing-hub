@@ -165,9 +165,12 @@ async function exerciseMonthlyPresentation({page, expect}) {
   await dialog.locator('input[name=trucksTarget]').fill('9');
   await dialog.locator('textarea[name=reasons]').fill('Fictional short shift');
   await dialog.locator('textarea[name=improvements]').fill('Fictional count: Stock checked.');
-  const download = page.waitForEvent('download');
+  // The generator loads and writes the whole deck in the page; headless runs can take longer than the default 10 s.
+  const download = page.waitForEvent('download', {timeout:60000});
+  const started = Date.now();
   await page.locator('#presentationSubmit').click();
   const file = await download;
+  console.log(`presentation download after ${Math.round((Date.now() - started) / 1000)} s`);
   assert.equal(file.suggestedFilename(), 'packing-presentation-2026-10.pptx');
   // September comes from a separate server read of the previous month.
   const files = unzipText(fs.readFileSync(await file.path()));
