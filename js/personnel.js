@@ -354,6 +354,7 @@ function renderTransfer(recommend=false){
   for(const id of ['transferBefore','transferAfter','transferDelta','transferRun','transferRest']) document.getElementById(id).textContent='—';
   const planning=needsTransfer() && !cancelPending;
   document.getElementById('transferPlannedField').hidden=cancelPending;
+  document.getElementById('transferPlanDetails').hidden=immediate;
   transferStart.disabled=!planning||immediate; transferDate.disabled=!planning||immediate;
   if(planning&&immediate){ transferStart.value=today; transferDate.value=today; }
   if(planning){
