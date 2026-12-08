@@ -172,7 +172,7 @@ body{padding:24px 16px 64px;}
 
 /* Planned transfer preview fits the existing person editor on narrow screens. */
 .transfer-panel{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--bg)}
-.transfer-panel[hidden],#cancelTransferPlan[hidden]{display:none}
+.transfer-panel[hidden],#cancelTransferPlan[hidden],#transferPlanDetails[hidden]{display:none}
 .transfer-panel h4{margin:0 0 10px;font-size:16px}
 .transfer-panel p{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .transfer-recommendations{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
