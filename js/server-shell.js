@@ -297,6 +297,30 @@ function renderHubServerShell({boot, currentModule, can, canViewModule, applySer
     operation.finally(() => { if (taskCountRead === operation) taskCountRead = null; }).catch(() => {});
     return operation;
   }
+  // Pending wrong labels stay visible outside the module; red once the oldest has waited a day.
+  if (can('canViewDeletedLabels') && currentModule !== 'report-history') {
+    const labelBadges = [...document.querySelectorAll('a[href="/deleted-labels"],a[href="deleted-labels.html"]' + (currentModule === 'deleted-labels' ? ',.tasks-heading h1' : ''))].map(link => {
+      const badge = document.createElement('span'); badge.className = 'label-count'; badge.hidden = true; badge.setAttribute('role', 'status');
+      (link.querySelector('h2') || link).append(badge); return badge;
+    });
+    const option = moduleSelect.querySelector('option[value="/deleted-labels"]');
+    let labelSummary = null;
+    const drawLabelBadge = () => {
+      if (!labelSummary) return;
+      const {count, oldestAt} = labelSummary, old = count > 0 && Date.now() - oldestAt > 86400000;
+      const title = 'Етикети за изтриване: ' + count + (old ? ' · най-старият чака над 24 ч' : '');
+      for (const badge of labelBadges) {
+        if (badge.textContent !== String(count)) badge.textContent = String(count);
+        badge.hidden = count === 0; badge.classList.toggle('is-old', old);
+        if (badge.title !== title) { badge.title = title; badge.setAttribute('aria-label', title); }
+      }
+      if (option) option.textContent = count ? 'Грешни етикети · ' + count + (old ? ' ⚠' : '') : 'Грешни етикети';
+    };
+    const refreshLabelBadge = () => json('/api/deleted-labels/summary').then(result => { labelSummary = result; drawLabelBadge(); }).catch(() => { for (const badge of labelBadges) badge.hidden = true; });
+    watch('deleted-labels', refreshLabelBadge); refreshLabelBadge();
+    // The age crosses a day without any change event, so redraw every minute.
+    setInterval(drawLabelBadge, 60000);
+  }
   // "New" marks wall posts by others since this account last opened the wall.
   if (can('canViewWall') && !['wall', 'report-history'].includes(currentModule)) {
     const marks = [...document.querySelectorAll('a[href="/wall"],a[href="wall.html"]')].map(link => {

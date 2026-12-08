@@ -58,6 +58,8 @@
     for (const key of ['canViewWall','canPostWall','canReceiveWallPosts']) if (!explicit(key)) result[key] = user.taskSupervisor === true;
     // Shift leads put labels for deletion; other accounts need a grant in Accounts.
     if (!explicit('canViewDeletedLabels')) result.canViewDeletedLabels = user.role === 'admin' || user.taskSupervisor === true;
+    // Only those who delete labels are reminded about the forgotten ones.
+    if (!explicit('canReceiveDeletedLabelOverdue')) result.canReceiveDeletedLabelOverdue = result.canManageDeletedLabels;
     if (!explicit('canRateTeam')) result.canRateTeam = user.taskSupervisor === true;
     for (const report of Object.values(reports)) {
       for (const [action, legacy] of [['create', 'canCreateReports'], ['edit', 'canEditReports']]) {

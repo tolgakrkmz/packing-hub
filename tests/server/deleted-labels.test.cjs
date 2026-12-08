@@ -92,3 +92,22 @@ test('a pallet waits only once, typed spacing and case do not matter, and photos
   assert.equal((await s.request(url, s.lead, 'GET', undefined, {'If-None-Match': tag})).status, 304, 'an unchanged photo is not sent again');
   assert.equal((await s.request(url, s.operator, 'GET', undefined, {'If-None-Match': tag})).status, 403, 'a cached copy never skips the permission check');
 });
+test('the badge summary counts pending labels; a manager is reminded once about a label waiting a day', async t => {
+  const s = await setup(t);
+  const summary = async user => (await s.request('/api/deleted-labels/summary', user)).json();
+  assert.deepEqual(await summary(s.lead), {count: 0, oldestAt: null});
+  assert.equal((await s.request('/api/deleted-labels/summary', s.operator)).status, 403);
+  const created = s.clock.at;
+  for (const palletNo of ['PA00000021', 'PA00000022']) { await s.request('/api/deleted-labels', s.lead, 'POST', {photo, text: 'Wrong weight', fields: {...fields, palletNo}, requestId: randomUUID()}); s.clock.at += 60000; }
+  assert.deepEqual(await summary(s.lead), {count: 2, oldestAt: created});
+  const reminders = () => s.hub.store.db.prepare("SELECT u.username, n.target FROM notifications n JOIN users u ON u.id=n.user_id WHERE n.type='deletedLabelOverdue' ORDER BY n.target").all().map(row => ({...row}));
+  s.hub.notifications.sync();
+  assert.deepEqual(reminders(), [], 'nothing before a day has passed');
+  s.clock.at = created + 86400000 + 30000; s.hub.notifications.sync(); s.hub.notifications.sync();
+  const [first] = (await s.list()).filter(item => item.fields.palletNo === 'PA00000021');
+  assert.deepEqual(reminders(), [{username: 'demo-admin', target: first.id}], 'only the manager, once, only for the label past a day');
+  await s.change(first, s.admin, 'delete');
+  assert.equal((await summary(s.lead)).count, 1);
+  s.hub.notifications.prune();
+  assert.equal(s.hub.store.db.prepare("SELECT count(*) AS n FROM notification_state WHERE key=?").get('deletedLabelOverdue:' + first.id).n, 0, 'reminder key dropped when the label leaves the queue');
+});
