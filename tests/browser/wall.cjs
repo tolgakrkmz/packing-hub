@@ -28,6 +28,11 @@ async function exerciseWall({admin, hub, base, device, expect}) {
   await post.getByRole('textbox', {name: 'Коментар'}).fill('Fictional cheers');
   await post.getByRole('button', {name: 'Изпрати', exact: true}).click();
   await expect(post.locator('.wall-comment')).toContainText('Fictional cheers');
+  const comment = post.locator('.wall-comment').first();
+  await comment.getByRole('button', {name: 'Огън: 0'}).click();
+  await expect(comment.getByRole('button', {name: 'Огън: 1'})).toHaveAttribute('aria-pressed', 'true');
+  await expect(post.locator('.wall-reactions').first().getByRole('button', {name: 'Огън: 0'})).toBeVisible();
+  if (process.env.WALL_SCREENSHOT) await post.screenshot({path: process.env.WALL_SCREENSHOT});
   await expect(post.getByRole('button', {name: 'Изтрий публикацията'})).toHaveCount(0);
   await assertResponsive(lead, 'wall at 390 px');
   for (const width of [320, 768, 1440]) { await lead.setViewportSize({width, height: 900}); await assertResponsive(lead, 'wall at ' + width + ' px'); }

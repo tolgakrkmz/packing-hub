@@ -240,8 +240,13 @@ node --test tests/server/problems.test.cjs
 `/wall` is an informal page for shift leads; it is not a work tool and does not
 replace Tasks or Global problems. A post has up to 500 characters and/or one
 photo, then reactions (🍺 😂 🔥 👍, one of each kind per person, pressing again
-removes it) and short comments. The feed is newest first with **Show more**.
+removes it) and short comments. Comments have the same four reactions and
+are shown as separate cards in a thread, each with its own delete icon. The
+feed is newest first with **Show more**.
 Authors delete their own posts and comments; only administrators delete others'.
+A new comment notifies the post's author and everyone who already commented
+there (**New comments where I have written**, a separate notification setting);
+the link opens the wall at that post.
 Posts, comments, reactions and photos are kept permanently: they are the team's
 memories. Only when the 200 MB wall photo budget is full does a new photo push out
 the oldest photos; their posts, comments and reactions stay. A full disk still

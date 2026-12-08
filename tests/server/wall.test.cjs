@@ -114,6 +114,33 @@ test('a new post notifies other wall readers unless they turned it off', async t
   assert.deepEqual(await types(s.operator), []);
   assert.deepEqual(await types(s.plainAdmin), [], 'admins without the wall get no wall notifications');
 });
+test('comments have their own reactions, removed with the comment', async t => {
+  const s = await setup(t), id = await s.post(s.lead);
+  const comment = await (await s.request('/api/wall/' + id + '/comments', s.other, 'POST', {requestId: randomUUID(), text: 'Fictional'})).json();
+  const route = '/api/wall/' + id + '/comments/' + comment.id + '/reactions';
+  assert.deepEqual(await (await s.request(route, s.lead, 'POST', {requestId: randomUUID(), kind: 'fire'})).json(), {active: true});
+  let [item] = (await s.feed(s.lead)).items;
+  assert.equal(item.comments[0].reactions.fire, 1); assert.deepEqual(item.comments[0].mine, ['fire']); assert.equal(item.reactions.fire, 0, 'the post is untouched');
+  assert.deepEqual((await s.feed(s.other)).items[0].comments[0].mine, []);
+  assert.equal((await s.request(route, s.lead, 'POST', {requestId: randomUUID(), kind: 'nope'})).status, 400);
+  assert.equal((await s.request(route, s.operator, 'POST', {requestId: randomUUID(), kind: 'fire'})).status, 403);
+  assert.equal((await s.request('/api/wall/' + id + '/comments/' + randomUUID() + '/reactions', s.lead, 'POST', {requestId: randomUUID(), kind: 'fire'})).status, 404);
+  assert.equal((await s.request(route, s.lead, 'DELETE')).status, 405);
+  assert.equal((await s.request('/api/wall/' + id + '/comments/' + comment.id, s.other, 'DELETE')).status, 200);
+  assert.equal(s.hub.store.db.prepare('SELECT count(*) AS n FROM wall_comment_reactions').get().n, 0);
+});
+test('a comment notifies the post author and earlier commenters, not the commenter', async t => {
+  const s = await setup(t), id = await s.post(s.lead);
+  const say = user => s.request('/api/wall/' + id + '/comments', user, 'POST', {requestId: randomUUID(), text: 'Fictional'});
+  const types = async user => (await (await s.request('/api/notifications', user)).json()).items.map(item => item.type).filter(type => type === 'wallComment');
+  await say(s.other); s.hub.notifications.sync();
+  assert.deepEqual(await types(s.lead), ['wallComment'], 'post author');
+  assert.deepEqual(await types(s.other), [], 'not the commenter'); assert.deepEqual(await types(s.admin), [], 'not in the thread');
+  await say(s.admin); s.hub.notifications.sync();
+  assert.deepEqual(await types(s.lead), ['wallComment', 'wallComment']); assert.deepEqual(await types(s.other), ['wallComment'], 'earlier commenter');
+  const [latest] = (await (await s.request('/api/notifications', s.other)).json()).items;
+  assert.equal(latest.href, '/wall?target=' + id, 'opens the post');
+});
 test('author avatars are readable on the wall without the accounts module', async t => {
   const s = await setup(t);
   assert.equal((await s.request('/api/wall/authors/' + s.lead.user.id + '/avatar', s.other)).status, 404, 'not an author yet');
