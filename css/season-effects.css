@@ -1,0 +1,3 @@
+#season-ambient{position:fixed;inset:0;z-index:900;pointer-events:none;overflow:hidden;}
+#season-ambient i{position:absolute;top:-30px;left:var(--x);font-style:normal;font-size:var(--s);color:#cfe8ff;opacity:.55;animation:season-fall var(--d) linear var(--w) infinite;}
+@keyframes season-fall{50%{transform:translate(18px,50vh) rotate(90deg);}to{transform:translate(-8px,105vh) rotate(180deg);}}
