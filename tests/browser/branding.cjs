@@ -116,6 +116,17 @@ async function exerciseBranding({admin, hub, base, device, expect, screenshotDir
   await admin.unroute('**/api/tasks/summary');
   await admin.reload();
   await expect(admin.locator('a[href="/tasks"] .task-count')).toBeHidden();
+  // Wrong-label badge: hidden when empty, counted when waiting, red once the oldest waited a day.
+  await expect(admin.locator('a[href="deleted-labels.html"] .label-count')).toBeHidden();
+  await admin.route('**/api/deleted-labels/summary', route => route.fulfill({json: {count: 2, oldestAt: Date.now() - 2 * 86400000}}));
+  await admin.reload();
+  await expect(admin.locator('a[href="deleted-labels.html"] .label-count')).toHaveText('2');
+  await expect(admin.locator('a[href="deleted-labels.html"] .label-count')).toHaveClass(/is-old/);
+  await expect(admin.locator('#serverModuleSelect option[value="/deleted-labels"]')).toHaveText('Грешни етикети · 2 ⚠');
+  await admin.route('**/api/deleted-labels/summary', route => route.fulfill({json: {count: 1, oldestAt: Date.now()}}));
+  await admin.reload();
+  await expect(admin.locator('a[href="deleted-labels.html"] .label-count')).not.toHaveClass(/is-old/);
+  await admin.unroute('**/api/deleted-labels/summary');
 
   for (const kind of ['production-log', 'line-downtime', 'pair-targets']) {
     await admin.goto(`${base}/${kind}.html`);

@@ -44,6 +44,12 @@ function createDeletedLabels(store, {now = Date.now, photos: photoOptions, reade
     const available = new Set(db.prepare('SELECT id FROM label_photos').all().map(found => found.id));
     return {items: db.prepare('SELECT * FROM deleted_labels').all().map(found => shape(found, id => available.has(id))), photoPolicy: {...photos.policy(), maxPhotos: 1}};
   }
+  // For the badge: how many wait and since when; no label content leaves the module.
+  function summary(user) {
+    access(user);
+    const found = db.prepare("SELECT count(*) AS count, min(json_extract(data,'$.createdAt')) AS oldestAt FROM deleted_labels WHERE json_extract(data,'$.status')='pending'").get();
+    return {count: found.count, oldestAt: found.oldestAt ?? null};
+  }
   function create(input, user) {
     access(user);
     if (!input || typeof input !== 'object' || Object.keys(input).some(key => !['requestId', 'text', 'photo', 'fields'].includes(key))) throw problem(400, 'INVALID_LABEL');
@@ -100,6 +106,6 @@ function createDeletedLabels(store, {now = Date.now, photos: photoOptions, reade
       requests.prune(at - 90 * DAY);
     });
   }
-  return {list, read, create, change, photo, prune};
+  return {list, summary, read, create, change, photo, prune};
 }
 module.exports = {createDeletedLabels};
