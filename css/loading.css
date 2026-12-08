@@ -4,7 +4,7 @@
 .app-loading-name{font-size:22px;font-weight:800;letter-spacing:.02em;}
 .app-loading-bar{width:140px;height:4px;border-radius:2px;background:#2c3039;overflow:hidden;}
 .app-loading-bar::after{content:"";display:block;width:40%;height:100%;border-radius:2px;background:#f5a623;animation:app-loading-slide 1.1s ease-in-out infinite;}
-#app-loading i{position:absolute;top:-24px;left:var(--x);font-style:normal;font-size:18px;opacity:.8;animation:app-loading-fall var(--d) linear var(--w) infinite;}
+#app-loading i{position:absolute;top:-24px;left:var(--x);font-style:normal;font-size:26px;color:#bfe3ff;opacity:.95;animation:app-loading-fall var(--d) linear var(--w) infinite;}
 @keyframes app-loading-pulse{50%{transform:scale(1.08);}}
 @keyframes app-loading-slide{from{transform:translateX(-100%);}to{transform:translateX(250%);}}
 @keyframes app-loading-fall{to{transform:translateY(110vh) rotate(180deg);}}

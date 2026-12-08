@@ -12,7 +12,7 @@
   el.setAttribute('role', 'status');
   el.setAttribute('aria-label', 'Loading');
   var flakes = '';
-  if (xmas) for (var i = 0; i < 14; i++) flakes += '<i style="--x:' + (i * 7 + 3) + '%;--d:' + (3 + i % 5) + 's;--w:' + (i % 4) * 0.5 + 's">❄</i>';
+  if (xmas) for (var i = 0; i < 24; i++) flakes += '<i style="--x:' + (i * 4 + 2) + '%;--d:' + (2 + i % 4) + 's;--w:' + (i % 6) * 0.3 + 's">❄</i>';
   el.innerHTML = flakes +
     '<div class="app-loading-icon">' + (xmas ? '🎄' : '<img src="assets/package-hub-mark.svg" width="72" height="72" alt="">') + '</div>' +
     '<div class="app-loading-name" translate="no">Package Hub</div><div class="app-loading-bar"></div>';
