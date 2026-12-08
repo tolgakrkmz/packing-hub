@@ -242,7 +242,10 @@ replace Tasks or Global problems. A post has up to 500 characters and/or one
 photo, then reactions (🍺 😂 🔥 👍, one of each kind per person, pressing again
 removes it) and short comments. The feed is newest first with **Show more**.
 Authors delete their own posts and comments; only administrators delete others'.
-Posts, comments, reactions and photos are removed automatically after 90 days.
+Posts, comments, reactions and photos are kept permanently: they are the team's
+memories. Only when the 200 MB wall photo budget is full does a new photo push out
+the oldest photos; their posts, comments and reactions stay. A full disk still
+refuses new photos instead of deleting anything.
 
 `canViewWall` allows reading and reacting, `canPostWall` posting and commenting;
 both default to shift leads (task supervisors) only. Any other account,

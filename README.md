@@ -26,7 +26,7 @@
 - 🧩 **Global problems** — board for issues outside the team's control and the solutions proposed for them; server mode only.
 - 🕙 **Shift closeout** — one screen and toolbar counter for missing tonnage and pending pair results, with reminders; server mode only.
 - 👍 **Team spot-ratings** — required 👍/👌/👎 for 2–3 people after a pair result and an internal report; server mode only.
-- 🍺 **Shift leads wall** — informal posts with one photo, reactions and comments; server mode only, removed after 90 days.
+- 🍺 **Shift leads wall** — informal posts with one photo, reactions and comments; server mode only, kept permanently (only the oldest photos give way when the 200 MB photo budget is full).
 - 📦 **Packing instructions** — searchable profiles, folders and attachments.
 - 🔔 **Shared workspace** — live updates, account permissions and optional Web Push.
 - 📽️ **Monthly presentation** — administrators download an editable PowerPoint built in the browser from the month's statistics.

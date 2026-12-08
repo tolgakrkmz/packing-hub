@@ -1,10 +1,11 @@
-/* Informal wall for shift leads: short posts, one photo, reactions and comments. Everything expires after 90 days. */
+/* Informal wall for shift leads: short posts, one photo, reactions and comments. These are the team's memories: nothing expires;
+   only when the photo budget is full are the oldest photos dropped to make room (posts, comments and reactions stay). */
 const {randomUUID} = require('node:crypto');
 const {problem} = require('./store.cjs');
 const {can} = require('./permissions.cjs');
-const {createTaskPhotos} = require('./task-photos.cjs');
+const {createTaskPhotos, jpeg} = require('./task-photos.cjs');
 const REACTIONS = ['beer', 'laugh', 'fire', 'like'];
-const RETENTION = 90 * 86400000, PAGE = 10;
+const REQUEST_RETENTION = 90 * 86400000, PAGE = 10;
 // Disk budget: at most 5 photo posts per person per day and 200 MB of wall photos overall (each archive copies them too).
 const DAILY_PHOTOS = 5, LIMIT_BYTES = 200 * 1024 * 1024;
 function createWall(store, {now = Date.now, photos: photoOptions} = {}) {
@@ -29,15 +30,20 @@ function createWall(store, {now = Date.now, photos: photoOptions} = {}) {
     if (!found) throw problem(404, 'NOT_FOUND');
     return found;
   }
+  // Only orphaned photos and old retry receipts are removed; posts and their photos are kept.
   function cleanup() {
     store.transaction(() => {
-      const cutoff = now() - RETENTION;
-      db.prepare('DELETE FROM wall_comments WHERE post_id IN (SELECT id FROM wall_posts WHERE created_at<?)').run(cutoff);
-      db.prepare('DELETE FROM wall_reactions WHERE post_id IN (SELECT id FROM wall_posts WHERE created_at<?)').run(cutoff);
-      db.prepare('DELETE FROM wall_posts WHERE created_at<?').run(cutoff);
       db.prepare("DELETE FROM wall_photos WHERE id NOT IN (SELECT json_extract(photo,'$.id') FROM wall_posts WHERE photo IS NOT NULL)").run();
-      requests.prune(cutoff);
+      requests.prune(now() - REQUEST_RETENTION);
     });
+  }
+  // Frees the budget for a new photo by dropping the oldest ones; SQLite reuses those pages, so the file does not grow.
+  // A low disk is still refused by photos.add: deleted rows do not return space to the disk.
+  function makeRoom(input) {
+    const bytes = jpeg(input).content.length, {limitBytes} = photos.policy();
+    let used = photos.policy().usedBytes;
+    const oldest = db.prepare('SELECT id,length(content) AS bytes FROM wall_photos ORDER BY created_at,rowid LIMIT 1'), remove = db.prepare('DELETE FROM wall_photos WHERE id=?');
+    for (let found; used + bytes > limitBytes && (found = oldest.get());) { remove.run(found.id); used -= found.bytes; }
   }
   function person(id) {
     const found = db.prepare('SELECT u.id,u.username,a.updated_at AS avatar FROM users u LEFT JOIN user_avatars a ON a.user_id=u.id WHERE u.id=?').get(id);
@@ -64,7 +70,7 @@ function createWall(store, {now = Date.now, photos: photoOptions} = {}) {
   function summary(user) {
     view(user);
     const seen = db.prepare('SELECT at FROM wall_seen WHERE user_id=?').get(user.id)?.at ?? 0;
-    return {unread: db.prepare('SELECT count(*) AS n FROM wall_posts WHERE author_id<>? AND created_at>? AND created_at>=?').get(user.id, seen, now() - RETENTION).n};
+    return {unread: db.prepare('SELECT count(*) AS n FROM wall_posts WHERE author_id<>? AND created_at>?').get(user.id, seen).n};
   }
   function photo(id, photoId, user) {
     view(user);
@@ -89,6 +95,7 @@ function createWall(store, {now = Date.now, photos: photoOptions} = {}) {
     return idempotent(input, user, () => {
       const id = randomUUID(), at = now();
       if (input.photo && db.prepare('SELECT count(*) AS n FROM wall_posts WHERE author_id=? AND photo IS NOT NULL AND created_at>?').get(user.id, at - 86400000).n >= DAILY_PHOTOS) throw problem(429, 'WALL_PHOTO_DAILY_LIMIT');
+      if (input.photo) makeRoom(input.photo);
       const attached = input.photo ? photos.add(input.photo, at) : null;
       db.prepare('INSERT INTO wall_posts(id,author_id,text,photo,created_at) VALUES(?,?,?,?,?)').run(id, user.id, value, attached && JSON.stringify(attached), at);
       store.audit(user, 'wall-post', 'wall');
