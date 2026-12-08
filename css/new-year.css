@@ -1,0 +1,19 @@
+/* New Year greeting (js/new-year.js), in the style of the farewell screen. */
+.new-year{box-sizing:border-box;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:radial-gradient(circle at 50% 0,#3a2a08,#0b0f17 62%);color:#c9ced8;overflow:auto;}
+.new-year::backdrop{background:#0b0f17;}
+.new-year-sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;}
+.new-year-card{position:relative;box-sizing:border-box;max-width:calc(40em + 32px);min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:2em 16px;line-height:1.55;font-size:clamp(10px,min(2.05vh,3.55vw),17px);animation:new-year-in 1.4s ease-out both;}
+.new-year-card p{margin:0 0 .9em;}
+.new-year-eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.72em;font-weight:700;color:#f5a623;margin-bottom:.4em!important;}
+.new-year h1{font-size:3em;line-height:1.1;margin:0 0 .4em;color:#fff;background:linear-gradient(90deg,#f5a623,#ffe7a3,#f5a623);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.new-year-total{font-size:1.2em;font-weight:700;color:#ffe7a3;}
+.new-year-lead{font-size:1.18em;color:#fff;}
+.new-year-quote{margin:1.3em 0!important;padding-left:1em;border-left:3px solid #f5a623;font-size:1.25em;font-style:italic;color:#fff;}
+.new-year-sign{color:#fff;}
+.new-year-sign span{color:#f5a623;font-weight:700;}
+.new-year-go{align-self:flex-start;margin-top:1.4em;padding:.8em 1.8em;font:inherit;font-size:1.25em;font-weight:800;color:#1a1204;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(110deg,#f5a623 30%,#ffe7a3 50%,#f5a623 70%);background-size:250% 100%;box-shadow:0 0 24px #f5a62366;animation:new-year-shine 2.6s linear infinite;}
+.new-year-go:hover{transform:translateY(-2px);box-shadow:0 0 36px #f5a623aa;}
+.new-year-go:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+@keyframes new-year-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes new-year-shine{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.new-year-card,.new-year-go{animation:none}.new-year-sky{display:none}}
