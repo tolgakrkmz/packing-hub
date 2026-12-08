@@ -366,15 +366,16 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
           response.writeHead(200, {'Content-Type': 'image/jpeg', 'Content-Length': content.length});
           return response.end(request.method === 'HEAD' ? undefined : content);
         }
-        const wallRoute = pathname.match(/^\/api\/wall(?:\/([0-9a-f-]{36})(?:\/(comments|reactions)(?:\/([0-9a-f-]{36}))?)?)?$/);
+        const wallRoute = pathname.match(/^\/api\/wall(?:\/([0-9a-f-]{36})(?:\/(comments|reactions)(?:\/([0-9a-f-]{36})(\/reactions)?)?)?)?$/);
         if (wallRoute) {
-          const [, postId, part, commentId] = wallRoute;
+          const [, postId, part, commentId, commentReaction] = wallRoute;
           let result, status = 200;
           if (!postId && request.method === 'GET') return json(response, 200, wall.list(currentUser(), url.searchParams.get('before')));
           if (!postId && request.method === 'POST') { result = wall.create(await jsonBody(request, taskPhotoRequestBytes), currentUser()); status = 201; }
           else if (postId && part === 'comments' && !commentId && request.method === 'POST') { result = wall.comment(postId, await jsonBody(request), currentUser()); status = 201; }
           else if (postId && part === 'reactions' && !commentId && request.method === 'POST') result = wall.react(postId, await jsonBody(request), currentUser());
-          else if (postId && (!part || part === 'comments' && commentId) && request.method === 'DELETE') result = wall.remove(postId, commentId, currentUser());
+          else if (postId && part === 'comments' && commentId && commentReaction && request.method === 'POST') result = wall.react(postId, await jsonBody(request), currentUser(), commentId);
+          else if (postId && (!part || part === 'comments' && commentId) && !commentReaction && request.method === 'DELETE') result = wall.remove(postId, commentId, currentUser());
           else throw problem(405, 'METHOD_REJECTED');
           broadcast('wall', 0); return json(response, status, result);
         }

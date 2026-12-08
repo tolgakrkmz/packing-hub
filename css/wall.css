@@ -12,14 +12,27 @@
 .wall-reactions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .tasks-wrap button.wall-reaction{width:auto;padding:6px 10px;border-radius:999px;font-weight:600}
 .tasks-wrap button.wall-reaction.is-active{background:var(--teal-dark);border-color:var(--teal)}
-.tasks-wrap button.wall-delete{width:auto;padding:4px 8px;font-size:12px}
-.wall-comments{border-top:1px solid var(--border);padding-top:8px}
-.wall-comment{padding:8px 0 0}
-.wall-comment .wall-text{margin:6px 0 0 46px}
 .wall-comment .wall-avatar{width:28px;height:28px;font-size:11px}
 .wall-comment-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .wall-comment-form input{flex:1 1 180px;min-width:0}
 .tasks-wrap .wall-comment-form button{width:auto}
 .wall-comment-form .task-error{flex-basis:100%;margin:0}
 .wall-more{justify-content:center}
-@media (max-width:480px){.wall-comment .wall-text{margin-left:0}}
+
+/* Delete is a quiet icon in the author row's corner; it turns red only on hover or focus. */
+.tasks-wrap button.wall-delete{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-left:auto;background:transparent;border-color:transparent;color:var(--text-muted);border-radius:10px}
+.tasks-wrap button.wall-delete:hover,.tasks-wrap button.wall-delete:focus-visible{color:var(--red);background:var(--coral-dark);border-color:var(--red)}
+/* Comments: a thread of separate cards on a guide line, so each author and action clearly belongs to one comment. */
+.wall-comments{border-top:1px solid var(--border);margin-top:4px;padding-top:12px}
+.wall-thread{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.wall-comment{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:8px 8px 8px 12px;min-width:0}
+.wall-comment .wall-avatar{width:28px;height:28px;font-size:11px}
+.wall-comment .wall-text{margin:4px 0 0 38px;font-size:14px;line-height:1.5}
+.wall-reactions.is-compact{gap:4px;margin:6px 0 0 38px}
+.tasks-wrap .is-compact button.wall-reaction{min-width:44px;padding:4px 10px;font-size:14px;font-weight:600;background:transparent;border-color:transparent}
+.tasks-wrap .is-compact button.wall-reaction:not(.is-empty){background:var(--panel);border-color:var(--border)}
+.tasks-wrap .is-compact button.wall-reaction.is-active{background:var(--teal-dark);border-color:var(--teal)}
+.tasks-wrap .is-compact button.wall-reaction.is-empty{opacity:.55}
+.tasks-wrap .is-compact button.wall-reaction:hover,.tasks-wrap .is-compact button.wall-reaction:focus-visible{opacity:1;border-color:var(--border)}
+.wall-post.is-target{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+@media (max-width:480px){.wall-thread{padding-left:8px}.wall-comment .wall-text,.wall-reactions.is-compact{margin-left:0}}

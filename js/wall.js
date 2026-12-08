@@ -5,7 +5,7 @@
   const poster = HubServer.can('canPostWall'), admin = HubServer.user.role === 'admin';
   const emoji = {beer: '🍺', laugh: '😂', fire: '🔥', like: '👍'};
   const names = {beer: 'Бира', laugh: 'Смях', fire: 'Огън', like: 'Харесва ми'};
-  let state = null, items = [], nextBefore = null, busy = false, requestKey = null, sequence = 0;
+  let state = null, items = [], nextBefore = null, busy = false, requestKey = null, sequence = 0, loadFailed = false;
   function el(tag, text = '', cls = '', custom = false) { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; if (custom) node.setAttribute('translate', 'no'); return node; }
   function button(label, fn, cls = 'secondary') { const node = el('button', label, cls); node.type = 'button'; node.addEventListener('click', fn); return node; }
   const {photoPicker} = createTaskPhotos({$, el, button, photoObserver: null, observePhotos() {}, forgetPhotos() {}, getState: () => state, isBusy: () => busy});
@@ -35,7 +35,23 @@
     return node;
   }
   function canDelete(person) { return admin || person.id === HubServer.user.id; }
-  function confirmDelete(label, fn) { return button(label, async () => { if (confirm(typeof HubI18n === 'undefined' ? label + '?' : HubI18n.t(label + '?')) && await run(fn)) await refresh(); }, 'secondary wall-delete'); }
+  // An icon button keeps delete apart from the text; its name stays in aria-label and the tooltip.
+  function confirmDelete(label, fn) {
+    const node = button('', async () => { if (confirm(typeof HubI18n === 'undefined' ? label + '?' : HubI18n.t(label + '?')) && await run(fn)) await refresh(); }, 'secondary wall-delete');
+    node.setAttribute('aria-label', label); node.title = label;
+    node.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    return node;
+  }
+  function reactionBar(counts, mine, toggle, compact) {
+    const bar = el('div', '', 'wall-reactions' + (compact ? ' is-compact' : ''));
+    for (const kind of state.reactions) {
+      const active = mine.includes(kind), count = counts[kind];
+      const control = button(compact && !count ? emoji[kind] : emoji[kind] + ' ' + count, () => toggle(kind), 'secondary wall-reaction' + (active ? ' is-active' : '') + (count ? '' : ' is-empty'));
+      control.setAttribute('aria-pressed', String(active)); control.setAttribute('aria-label', names[kind] + ': ' + count); control.setAttribute('translate', 'no');
+      bar.append(control);
+    }
+    return bar;
+  }
   function card(item) {
     const node = el('article', '', 'wall-post'); node.dataset.id = item.id;
     node.append(header(item.author, item.createdAt, canDelete(item.author) ? confirmDelete('Изтрий публикацията', () => HubServer.send('/api/wall/' + item.id, 'DELETE')) : null));
@@ -46,19 +62,16 @@
       node.append(button('', () => { $('photoViewerImage').alt = img.alt; $('photoViewerImage').src = url; $('taskPhotoViewer').showModal(); }, 'wall-photo'));
       node.lastChild.setAttribute('aria-label', 'Отвори снимката'); node.lastChild.append(img);
     }
-    const reactions = el('div', '', 'wall-reactions');
-    for (const kind of state.reactions) {
-      const active = item.mine.includes(kind), control = button(emoji[kind] + ' ' + item.reactions[kind], () => react(item, kind), 'secondary wall-reaction' + (active ? ' is-active' : ''));
-      control.setAttribute('aria-pressed', String(active)); control.setAttribute('aria-label', names[kind] + ': ' + item.reactions[kind]); control.setAttribute('translate', 'no');
-      reactions.append(control);
-    }
-    node.append(reactions);
+    node.append(reactionBar(item.reactions, item.mine, kind => react('/api/wall/' + item.id, kind)));
     const comments = el('div', '', 'wall-comments');
+    const thread = el('ol', '', 'wall-thread');
     for (const entry of item.comments) {
-      const row = el('div', '', 'wall-comment');
-      row.append(header(entry.author, entry.createdAt, canDelete(entry.author) ? confirmDelete('Изтрий коментара', () => HubServer.send('/api/wall/' + item.id + '/comments/' + entry.id, 'DELETE')) : null), el('p', entry.text, 'wall-text', true));
-      comments.append(row);
+      const row = el('li', '', 'wall-comment'), base = '/api/wall/' + item.id + '/comments/' + entry.id;
+      row.append(header(entry.author, entry.createdAt, canDelete(entry.author) ? confirmDelete('Изтрий коментара', () => HubServer.send(base, 'DELETE')) : null),
+        el('p', entry.text, 'wall-text', true), reactionBar(entry.reactions, entry.mine, kind => react(base, kind), true));
+      thread.append(row);
     }
+    if (item.comments.length) comments.append(thread);
     if (poster) {
       const form = el('form', '', 'wall-comment-form'), input = el('input'), feedback = el('p', '', 'task-error');
       input.maxLength = 300; input.required = true; input.placeholder = 'Напиши коментар…'; input.setAttribute('aria-label', 'Коментар');
@@ -73,7 +86,11 @@
     node.append(comments);
     return node;
   }
-  async function react(item, kind) { if (await run(() => HubServer.send('/api/wall/' + item.id + '/reactions', 'POST', keyed({kind})))) await refresh(); }
+  // The route is part of the retry key, so a failed toggle is never replayed on another post or comment.
+  async function react(route, kind) {
+    const {route: _, ...payload} = keyed({kind, route});
+    if (await run(() => HubServer.send(route + '/reactions', 'POST', payload))) await refresh();
+  }
   function render() {
     if (!state) return;
     $('wallFeed').replaceChildren(...(items.length ? items.map(card) : [el('p', 'Още няма публикации.', 'task-empty')]));
@@ -90,8 +107,10 @@
         loaded = loaded.concat(result.items); before = result.nextBefore;
       } while (before && loaded.length < items.length);
       if (current !== sequence) return;
-      state = result; items = loaded; nextBefore = before; $('wallMessage').textContent = ''; render();
+      state = result; items = loaded; nextBefore = before; if (loadFailed) $('wallMessage').textContent = ''; loadFailed = false; render();
     } catch (error) {
+      // Only a failed load is cleared by the next refresh, so a live update keeps success messages visible.
+      if (current === sequence) loadFailed = true;
       if (current === sequence) $('wallMessage').replaceChildren(el('span', 'Стената не може да се зареди.'), ' ', el('span', failure(error)), ' ', button('Опитай отново', refresh));
     }
   }
@@ -118,5 +137,13 @@
   document.addEventListener('click', event => { if (event.target.closest('[data-hub-language]') && !busy) render(); });
   HubServer.watch('wall', refresh, draftOpen);
   setInterval(() => { if (!draftOpen()) refresh(); }, 60000);
-  picker.reset(); refresh();
+  // A notification link (/wall?target=<post>) scrolls to that post once it is loaded.
+  let target = new URLSearchParams(location.search).get('target');
+  async function first() {
+    await refresh();
+    const node = target && [...document.querySelectorAll('.wall-post')].find(post => post.dataset.id === target);
+    if (node) { node.classList.add('is-target'); node.scrollIntoView({block: 'start'}); }
+    target = null;
+  }
+  picker.reset(); first();
 })();
