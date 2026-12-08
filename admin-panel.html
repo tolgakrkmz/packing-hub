@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/server.css">
   <link rel="stylesheet" href="css/layout.css"><link rel="stylesheet" href="css/admin-panel.css">
   <link rel="stylesheet" href="css/brand.css"><link rel="stylesheet" href="css/brand-shell.css">
-  <script src="js/admin-panel.js" defer></script>
+  <script src="js/seasons.js"></script><script src="js/admin-panel.js" defer></script>
 </head>
 <body>
   <script src="js/i18n-en.js"></script><script src="js/i18n.js" data-storage-key="portfolio-hub-language"></script><link rel="stylesheet" href="css/i18n.css">
@@ -24,6 +24,13 @@
       <a id="adminTransfer" class="admin-card admin-transfer" data-module="data-import" href="data-import.html" aria-labelledby="adminTransferTitle" hidden><span class="admin-card-icon" aria-hidden="true">⇄</span><span class="admin-card-category">Прехвърляне</span><h2 id="adminTransferTitle">Импорт / експорт</h2><p id="adminTransferDescription">Сваляне на отчети и добавяне на проверени данни.</p><span class="admin-card-open" aria-hidden="true">Отвори <span>↗</span></span></a>
       <a class="admin-card admin-activity" data-module="report-history" href="report-history.html"><span class="admin-card-icon" aria-hidden="true">↶</span><span class="admin-card-category">Проследяване</span><h2>История на отчетите</h2><p>Версии, причини за корекции и възстановяване на изтрити записи.</p><span class="admin-card-open">Отвори ↗</span></a>
     </nav>
+    <section id="adminAppearance" class="admin-appearance" aria-labelledby="adminAppearanceTitle" hidden>
+      <h2 id="adminAppearanceTitle">Облик на приложението</h2>
+      <p>Екранът за зареждане сменя сезонния си вид сам, по датите по-долу. Можеш да го фиксираш или да върнеш обикновения.</p>
+      <ul id="seasonList" class="season-list"></ul>
+      <div class="season-controls"><label for="seasonMode">Режим</label><select id="seasonMode"></select><button id="seasonSave" type="button">Запази</button></div>
+      <p id="seasonStatus" role="status"></p>
+    </section>
     <a class="admin-panel-back" href="index.html">← Към работните модули</a>
   </main>
 </body>
