@@ -2063,6 +2063,8 @@ Object.assign(HUB_EN_MESSAGES, {
   "Публикации и коментари в „Стена“": "Post and comment on the Wall",
   "Нови публикации на стената": "New wall posts",
   "Има нова публикация на стената.": "There is a new post on the wall.",
+  "Нови коментари там, където съм писал": "New comments where I have written",
+  "Има нов коментар в публикация, в която участваш.": "There is a new comment on a post you are part of.",
   "Публикация на стената": "Wall post",
   "Коментар на стената": "Wall comment",
   "Изтрита публикация на стената": "Deleted wall post",

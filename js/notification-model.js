@@ -23,6 +23,7 @@
     pairs: {flag: 'canReceivePairNotifications', module: 'pair-targets', label: 'Планове и резултати на двойки', text: 'Има нов или променен запис за двойки.'},
     instructions: {flag: 'canReceiveInstructionNotifications', module: 'package-instructions', label: 'Обновени инструкции', text: 'Инструкциите са обновени.'},
     wallPost: {flag: 'canReceiveWallPosts', module: 'wall', label: 'Нови публикации на стената', text: 'Има нова публикация на стената.'},
+    wallComment: {flag: 'canReceiveWallPosts', module: 'wall', label: 'Нови коментари там, където съм писал', text: 'Има нов коментар в публикация, в която участваш.'},
     // Sent once when an existing installation gains the wall; it is not a separate preference.
     wallOpened: {flag: 'canReceiveWallPosts', module: 'wall', label: 'Нови публикации на стената', text: 'Модулът „Стена“ е отворен. Влез и пусни първата публикация!', once: true},
     systemDatabase: {flag: 'canReceiveDatabaseNotifications', module: 'system-status', label: 'Проблем с базата', text: 'Работната база изисква проверка.'},
