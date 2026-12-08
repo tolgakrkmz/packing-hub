@@ -17,15 +17,15 @@
     const section = document.getElementById('adminAppearance'), select = document.getElementById('seasonMode'), status = document.getElementById('seasonStatus');
     const add = (value, text) => select.append(Object.assign(document.createElement('option'), {value, textContent: text}));
     const today = HubSeasons.active('auto');
-    add('auto', 'Автоматично по дати' + (today ? ' (сега: ' + today.name + ')' : ''));
-    add('standard', 'Обикновен екран, без сезон');
-    for (const season of HubSeasons.list) add(season.id, 'Винаги: ' + season.name);
+    add('auto', 'Автоматично по дати' + ' (сега: ' + (today ? today.name : 'обикновен екран') + ')');
+    add('standard', 'Винаги обикновен екран');
+    for (const season of HubSeasons.list) add(season.id, 'Показвай винаги: ' + season.name);
     const render = mode => {
       const current = HubSeasons.active(mode);
       select.value = mode;
       document.getElementById('seasonList').replaceChildren(...HubSeasons.list.map(season => {
         const item = document.createElement('li');
-        item.textContent = season.icon + ' ' + season.name + ' — ' + HubSeasons.dates(season) + (season === current ? ' · включен сега' : '');
+        item.textContent = season.icon + ' ' + season.name + ' — ' + HubSeasons.dates(season) + (season.hint ? ' (' + season.hint + ')' : '') + (season === current ? ' · включен сега' : '');
         return item;
       }));
     };

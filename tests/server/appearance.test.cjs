@@ -14,10 +14,10 @@ test('appearance is public to read, admin-only to change and validated', async t
     return {...await response.json(), cookie: response.headers.get('set-cookie').split(';')[0]};
   };
   assert.deepEqual(await (await call(null, 'GET')).json(), {mode: 'auto'});
-  assert.equal((await call(null, 'PUT', {mode: 'summer'})).status, 401);
-  assert.equal((await call(await login('operator'), 'PUT', {mode: 'summer'})).status, 403);
+  assert.equal((await call(null, 'PUT', {mode: 'easter'})).status, 401);
+  assert.equal((await call(await login('operator'), 'PUT', {mode: 'easter'})).status, 403);
   const admin = await login('admin');
-  for (const bad of [{mode: 'nope'}, {mode: 'summer', extra: 1}, {}]) assert.equal((await call(admin, 'PUT', bad)).status, 400);
-  assert.deepEqual(await (await call(admin, 'PUT', {mode: 'summer'})).json(), {mode: 'summer'});
-  assert.deepEqual(await (await call(null, 'GET')).json(), {mode: 'summer'});
+  for (const bad of [{mode: 'nope'}, {mode: 'easter', extra: 1}, {}]) assert.equal((await call(admin, 'PUT', bad)).status, 400);
+  assert.deepEqual(await (await call(admin, 'PUT', {mode: 'easter'})).json(), {mode: 'easter'});
+  assert.deepEqual(await (await call(null, 'GET')).json(), {mode: 'easter'});
 });
