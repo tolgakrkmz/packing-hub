@@ -60,6 +60,7 @@ function createNotifications(store, {now = Date.now, push = {}, taskNow = now} =
   }
   // Existing installations announce the new wall once to everyone allowed to read it.
   if (state('wall:opened') === undefined) store.transaction(() => { if (existingInstallation) emit('wallOpened', 'wall:opened', users()); saveState('wall:opened', 1); });
+  const labels = () => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='deleted_labels'").get();
   function sync() {
     store.transaction(() => {
       const roster = users();
@@ -128,6 +129,11 @@ function createNotifications(store, {now = Date.now, push = {}, taskNow = now} =
         if (at >= item.due - 30 * 60000 && at < item.due) remind('taskDue');
         if (at >= item.due + (item.kind === 'shift' ? 30 * 60000 : 0)) remind('taskOverdue');
       }
+      // One reminder per label once it has waited a day; the key is dropped when the label leaves the queue, so a reopened label can remind again.
+      if (labels()) for (const label of db.prepare("SELECT id FROM deleted_labels WHERE json_extract(data,'$.status')='pending' AND json_extract(data,'$.createdAt')<=?").all(at - 86400000)) {
+        const key = 'deletedLabelOverdue:' + label.id;
+        if (state(key) === undefined) { emit('deletedLabelOverdue', key, roster, label.id); saveState(key, 1); }
+      }
       db.prepare('DELETE FROM notifications WHERE at<?').run(now() - 90 * 86400000);
       for (const user of roster) db.prepare('DELETE FROM notifications WHERE user_id=? AND id NOT IN (SELECT id FROM notifications WHERE user_id=? ORDER BY at DESC,rowid DESC LIMIT 1000)').run(user.id, user.id);
     });
@@ -140,6 +146,7 @@ function createNotifications(store, {now = Date.now, push = {}, taskNow = now} =
       db.prepare(`DELETE FROM notification_state WHERE (key LIKE 'taskDue:%' OR key LIKE 'taskOverdue:%') AND EXISTS(SELECT 1 FROM task_items i
         WHERE i.id=substr(rtrim(key,'0123456789'),instr(key,':')+1,length(rtrim(key,'0123456789'))-instr(key,':')-1)
         AND json_extract(i.data,'$.closedAt')<? AND json_extract(i.data,'$.status') NOT IN ('pending','in-progress','blocked'))`).run(cutoff);
+      if (labels()) db.prepare("DELETE FROM notification_state WHERE key LIKE 'deletedLabelOverdue:%' AND NOT EXISTS(SELECT 1 FROM deleted_labels l WHERE l.id=substr(key,21) AND json_extract(l.data,'$.status')='pending')").run();
       db.prepare("DELETE FROM notification_state WHERE key GLOB 'closeout:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/*' AND substr(key,10,10)<?").run(new Date(cutoff).toISOString().slice(0, 10));
     });
   }

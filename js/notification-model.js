@@ -15,6 +15,7 @@
     taskOutcome: {flag: 'canReceiveTaskOutcome', module: 'tasks', label: 'Одобрение и отмяна на задачи', text: 'Задачата е одобрена или отменена.', needs: ['canReportTasks']},
     taskDue: {flag: 'canReceiveTaskDue', module: 'tasks', label: 'Наближаващи срокове на задачи', text: 'Срокът на задача наближава.', needs: ['canReportTasks']},
     taskOverdue: {flag: 'canReceiveTaskOverdue', module: 'tasks', label: 'Просрочени задачи и липсващи отчети', text: 'Задача е с изтекъл срок и чака отчет.', needs: ['canReportTasks']},
+    deletedLabelOverdue: {flag: 'canReceiveDeletedLabelOverdue', module: 'deleted-labels', label: 'Неизтрити грешни етикети', text: 'Грешен етикет чака изтриване повече от 24 часа.', needs: ['canManageDeletedLabels']},
     productionAdded: {flag: 'canReceiveProductionAdded', module: 'production-log', label: 'Въведен тонаж', text: 'Има нов производствен отчет.'},
     productionChanged: {flag: 'canReceiveProductionChanged', module: 'production-log', label: 'Корекции на производствени отчети', text: 'Производствен отчет е коригиран или изтрит.'},
     downtimeAdded: {flag: 'canReceiveDowntimeAdded', module: 'line-downtime', label: 'Нови престои', text: 'Има нов отчет за престой.'},
