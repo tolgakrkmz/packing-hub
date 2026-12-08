@@ -353,7 +353,7 @@ function renderTransfer(recommend=false){
   document.getElementById('transferWindow').textContent='';
   for(const id of ['transferBefore','transferAfter','transferDelta','transferRun','transferRest']) document.getElementById(id).textContent='—';
   const planning=needsTransfer() && !cancelPending;
-  transferPlanned.disabled=!planning; document.getElementById('transferPlannedField').hidden=!needsTransfer() || cancelPending;
+  document.getElementById('transferPlannedField').hidden=cancelPending;
   transferStart.disabled=!planning||immediate; transferDate.disabled=!planning||immediate;
   if(planning&&immediate){ transferStart.value=today; transferDate.value=today; }
   if(planning){
