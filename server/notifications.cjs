@@ -80,6 +80,11 @@ function createNotifications(store, {now = Date.now, push = {}, taskNow = now} =
           else if (detail.content && change.module === 'package-instructions') records('instructions', targets.profiles);
         }
         if (change.action === 'wall-post' && change.module === 'wall') emit('wallPost', key, roster.filter(user => user.id !== change.user_id), null, change.at);
+        // A comment reaches the post's author and everyone who already commented there, never the commenter.
+        if (change.action === 'wall-comment' && change.module === 'wall' && targets.postId) {
+          const thread = new Set(db.prepare('SELECT author_id AS id FROM wall_posts WHERE id=? UNION SELECT author_id FROM wall_comments WHERE post_id=?').all(targets.postId, targets.postId).map(row => row.id));
+          emit('wallComment', key, roster.filter(user => thread.has(user.id) && user.id !== change.user_id), targets.postId, change.at);
+        }
         if (['attachment-write', 'attachments-import'].includes(change.action) && change.module === 'package-instructions') records('instructions', targets.profiles);
         saveState('audit', change.id);
         db.prepare('DELETE FROM notification_targets WHERE audit_id=?').run(change.id);
