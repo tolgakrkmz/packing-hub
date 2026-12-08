@@ -117,6 +117,7 @@ function accounts(store) {
       // Keep the identity reserved so historical assignments cannot pass to a new account.
       db.prepare('UPDATE users SET active=0,deleted_at=?,hash=? WHERE id=?').run(Date.now(), dummy, id);
       if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='user_avatars'").get()) db.prepare('DELETE FROM user_avatars WHERE user_id=?').run(id);
+      if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='new_year_seen'").get()) db.prepare('DELETE FROM new_year_seen WHERE user_id=?').run(id);
       revokePush('user_id', id);
       db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
       store.audit(actor, 'account-delete', 'accounts');
