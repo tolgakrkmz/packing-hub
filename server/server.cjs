@@ -384,6 +384,10 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
           response.writeHead(200, {...headers, 'Content-Type': 'image/jpeg', 'Content-Length': content.length});
           return response.end(request.method === 'HEAD' ? undefined : content);
         }
+        if (pathname === '/api/deleted-labels/summary') {
+          if (request.method !== 'GET') throw problem(405, 'METHOD_REJECTED');
+          return json(response, 200, deletedLabels.summary(currentUser()));
+        }
         if (pathname === '/api/deleted-labels/read') {
           if (request.method !== 'POST') throw problem(405, 'METHOD_REJECTED');
           return json(response, 200, await deletedLabels.read(await jsonBody(request, taskPhotoRequestBytes), currentUser()));
