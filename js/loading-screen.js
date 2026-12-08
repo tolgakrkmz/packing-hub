@@ -2,8 +2,7 @@
 // (automatic by date by default); the choice is cached here and refreshed in the background.
 (function () {
   var MODE_KEY = 'package-hub-season-mode';
-  var mode = 'auto';
-  try { mode = localStorage.getItem(MODE_KEY) || 'auto'; } catch (e) { /* storage blocked: automatic */ }
+  var mode = HubSeasons.cachedMode();
   // Refresh for the next visit; offline demo mode has no endpoint and keeps the cached value.
   fetch('/api/appearance', {credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
     if (data && HubSeasons.valid(data.mode)) try { localStorage.setItem(MODE_KEY, data.mode); } catch (e) { /* ignore */ }

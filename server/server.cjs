@@ -69,7 +69,7 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
     return pages.has(route) ? 'href="' + route + suffix + '"' : match;
   });
   const staticAssets = createStaticAssets(assets,{transformHTML:(name,html) => {
-    const content = pageLinks(html);
+    const content = pageLinks(html).replace('</head>', '<link rel="stylesheet" href="/css/season-effects.css">\n<script src="/js/seasons.js"></script>\n<script src="/js/season-effects.js"></script>\n</head>');
     return ['/login.html', '/account-password.html', '/farewell.html'].includes(name) ? content : content.replace('<head>', '<head>\n<script src="/server-session.js"></script>\n<script src="/js/notification-model.js"></script>\n<script src="/js/permission-model.js"></script>\n<script src="/js/server-connection.js"></script>\n<script src="/js/server-shell.js"></script>\n<script src="/js/shift-closeout-indicator.js"></script>\n<script src="/js/notification-target.js"></script>\n<script src="/js/notification-prompt.js"></script>\n<script src="/js/notifications.js"></script>\n<link rel="stylesheet" href="/css/notifications.css">\n<link rel="stylesheet" href="/css/server.css">');
   }});
   const {version} = staticAssets;
