@@ -5,6 +5,10 @@
 .app-loading-bar{width:140px;height:4px;border-radius:2px;background:#2c3039;overflow:hidden;}
 .app-loading-bar::after{content:"";display:block;width:40%;height:100%;border-radius:2px;background:#f5a623;animation:app-loading-slide 1.1s ease-in-out infinite;}
 #app-loading i{position:absolute;top:-24px;left:var(--x);font-style:normal;font-size:26px;color:#bfe3ff;opacity:.95;animation:app-loading-fall var(--d) linear var(--w) infinite;}
+/* Firework burst: 12 sparks fly out from a point, then fade. */
+.fw{position:absolute;left:var(--x);top:var(--y);width:0;height:0;}
+.fw s{position:absolute;left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);opacity:0;animation:fw-burst 2.4s ease-out var(--w) infinite;}
+@keyframes fw-burst{0%{opacity:1;transform:rotate(var(--a)) translateX(0);}70%{opacity:1;}100%{opacity:0;transform:rotate(var(--a)) translateX(90px);}}
 @keyframes app-loading-pulse{50%{transform:scale(1.08);}}
 @keyframes app-loading-slide{from{transform:translateX(-100%);}to{transform:translateX(250%);}}
 @keyframes app-loading-fall{to{transform:translateY(110vh) rotate(180deg);}}
