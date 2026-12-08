@@ -44,6 +44,15 @@ test('replacement and cancellation preserve completed history, reject past dates
   assert.throws(()=>model.changeTransfer(person,transfer('2026-10-13'),'2026-10-13'));
   assert.throws(()=>model.changeTransfer({...person,active:false},transfer('2026-10-14'),'2026-10-13'));
 });
+test('immediate transfer is effective today, replaces a pending plan and still needs a rest date', () => {
+  const pending = model.changeTransfer(person,transfer('2026-10-20','Б'),'2026-10-13');
+  const now = model.changeTransfer(pending,transfer('2026-10-14'),'2026-10-14',true);
+  assert.deepEqual(plain(now.transfers),[transfer('2026-10-14')]);
+  assert.equal(model.assignmentAt(now,'2026-10-14').team,'Г');
+  assert.throws(()=>model.changeTransfer(person,transfer('2026-10-15'),'2026-10-14',true));
+  assert.throws(()=>model.changeTransfer(person,transfer('2026-10-20'),'2026-10-20',true));
+  assert.deepEqual(plain(model.changeTransfer(now,null,'2026-10-14',true).transfers),[transfer('2026-10-14')]);
+});
 test('candidate counts use one fixed window and recommend the earliest permitted no-loss date', () => {
   const result = model.transferOptions(person,{category:'manual',team:'А'},'2026-10-14');
   assert.equal(result.startDate,'2026-10-14'); assert.equal(result.endDate,'2026-12-16');
