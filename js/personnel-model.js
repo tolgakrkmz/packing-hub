@@ -108,11 +108,11 @@ function assessTransfer(person,transfer){
   if(person.active===false) return {...result,valid:false,reason:'inactive'};
   return result;
 }
-function changeTransfer(person,transfer,today=ShiftSchedule.sofiaDate()){
+function changeTransfer(person,transfer,today=ShiftSchedule.sofiaDate(),immediate=false){
   ShiftSchedule.parseDate(today); validateTransfers(person);
-  const completed=(person.transfers||[]).filter(t=>t.effectiveDate<=today);
+  const completed=(person.transfers||[]).filter(t=>immediate&&transfer?t.effectiveDate<today:t.effectiveDate<=today);
   if(transfer){
-    if(person.active===false||transfer.effectiveDate<=today) throw new Error('Изберете бъдеща дата за активен човек.');
+    if(person.active===false||(immediate?transfer.effectiveDate!==today:transfer.effectiveDate<=today)) throw new Error('Изберете бъдеща дата за активен човек.');
     const result=assessTransfer({...person,transfers:completed},transfer);
     if(!result.valid) throw new Error('Преместването изисква почивен ден.');
   }
