@@ -83,15 +83,13 @@ test('photos are validated, bounded and served only with their post', async t =>
   const other = await s.post(s.lead);
   assert.equal((await s.request('/api/wall/' + other + '/photos/' + item.photo.id, s.other)).status, 404);
 });
-test('posts, comments, reactions and photos are removed after 90 days', async t => {
+test('posts, comments, reactions and photos are never removed by age', async t => {
   const s = await setup(t), old = await s.post(s.lead, {photo});
   await s.request('/api/wall/' + old + '/comments', s.other, 'POST', {requestId: randomUUID(), text: 'Fictional'});
   await s.request('/api/wall/' + old + '/reactions', s.other, 'POST', {requestId: randomUUID(), kind: 'like'});
-  s.advance(89 * 86400000); const recent = await s.post(s.other);
-  assert.equal((await s.feed(s.lead)).items.length, 2);
-  s.advance(2 * 86400000);
-  assert.deepEqual((await s.feed(s.lead)).items.map(item => item.id), [recent]);
-  for (const table of ['wall_comments', 'wall_reactions', 'wall_photos']) assert.equal(s.hub.store.db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0, table);
+  s.advance(3 * 365 * 86400000); s.hub.wall.cleanup();
+  const [item] = (await s.feed(s.lead)).items;
+  assert.equal(item.id, old); assert.equal(item.photo.available, true); assert.equal(item.comments.length, 1); assert.equal(item.reactions.like, 1);
 });
 test('the feed is newest first and paged; the new badge clears when the wall is opened', async t => {
   const s = await setup(t);
@@ -131,11 +129,16 @@ test('each person adds at most 5 photo posts per day; text posts stay allowed', 
   await s.post(s.lead); await s.post(s.other, {photo});
   s.advance(86400000 + 1000); await s.post(s.lead, {photo});
 });
-test('wall photos have their own 200 MB budget, independent of task photos', async t => {
+test('wall photos have their own 200 MB budget; a full budget drops the oldest photo, not the post', async t => {
   const s = await setup(t), {LIMIT_BYTES} = require('../../server/wall.cjs');
   assert.equal(LIMIT_BYTES, 200 * 1024 * 1024);
-  s.hub.store.db.prepare('INSERT INTO wall_photos(id,content,created_at) VALUES(?,zeroblob(?),?)').run(randomUUID(), LIMIT_BYTES, Date.now());
-  assert.equal((await s.request('/api/wall', s.lead, 'POST', {requestId: randomUUID(), text: 'x', photo})).status, 507);
+  const kept = await s.post(s.lead, {photo}), first = (await s.feed(s.lead)).items[0].photo.id;
+  // Fill the rest of the budget with a newer photo so the next one needs room.
+  s.hub.store.db.prepare('INSERT INTO wall_photos(id,content,created_at) VALUES(?,zeroblob(?),?)').run(randomUUID(), LIMIT_BYTES - 1024, Date.now() + 1);
+  s.advance(1000); const fresh = await s.post(s.lead, {photo});
+  const items = (await s.feed(s.lead)).items, old = items.find(item => item.id === kept);
+  assert.equal(old.photo.id, first); assert.equal(old.photo.available, false, 'only the oldest photo gave way');
+  assert.equal(items.find(item => item.id === fresh).photo.available, true);
   assert.equal((await s.request('/api/wall', s.lead, 'POST', {requestId: randomUUID(), text: 'Fictional text only'})).status, 201);
 });
 test('an existing installation announces the wall once to shift leads only', async t => {
