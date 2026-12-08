@@ -150,7 +150,7 @@
         </label>
       </div>
       <section id="transferPanel" class="transfer-panel" hidden aria-labelledby="transferTitle">
-        <h4 id="transferTitle">Планирано преместване</h4>
+        <h4 id="transferTitle">Преместване</h4>
         <p><span>Текущ състав:</span> <b id="transferCurrent"></b></p>
         <p id="transferPending"></p>
         <label class="status-switch" id="transferPlannedField">
@@ -158,6 +158,7 @@
           <span class="switch-ui"></span>
           <span><b>Планирано преместване</b><small>Изключете, за да преместите веднага (в сила от днес).</small></span>
         </label>
+        <div id="transferPlanDetails">
         <p id="transferRules">Максимум 6 последователни работни дни. При риск от седми ден изберете дата с почивка. Нощната смяна принадлежи на датата на започване.</p>
         <div class="form-grid">
           <label class="field">Търси от дата<input id="transferSearchStart" type="date"></label>
@@ -173,8 +174,9 @@
           <span><span>Почивка (часове):</span> <b id="transferRest">—</b></span>
         </div>
         <p>Сравнението е по график, а не отчет за присъствие.</p>
-        <p id="transferError" role="alert" class="transfer-error"></p>
         <table class="transfer-preview"><caption>Дни около преместването</caption><thead><tr><th>Дата</th><th>Преди</th><th>След</th></tr></thead><tbody id="transferDays"></tbody></table>
+        </div>
+        <p id="transferError" role="alert" class="transfer-error"></p>
         <button id="cancelTransferPlan" type="button" class="action-btn ghost" hidden>Отмени планираното преместване</button>
       </section>
       <label class="status-switch">

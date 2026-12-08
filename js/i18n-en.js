@@ -123,6 +123,7 @@ const HUB_EN_MESSAGES = {
   "Планираното преместване вече е в сила. Отворете актуалния запис.": "The planned transfer is already effective. Open the current record.",
   "Изчислението използва текущия активен състав.": "The calculation uses the current active roster.",
   "Планирано преместване": "Planned transfer",
+  "Преместване": "Transfer",
   "Изключете, за да преместите веднага (в сила от днес).": "Turn off to transfer immediately (effective today).",
   "Текущ състав:": "Current assignment:",
   "Планирано": "Planned",
