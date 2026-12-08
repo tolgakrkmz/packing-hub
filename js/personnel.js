@@ -321,6 +321,8 @@ function updateNewRoleField(){
 const transferPanel=document.getElementById('transferPanel');
 const transferStart=document.getElementById('transferSearchStart');
 const transferDate=document.getElementById('transferEffectiveDate');
+const transferPlanned=document.getElementById('transferPlanned');
+function transferImmediate(){ return !transferPlanned.checked; }
 let editedPerson=null,editedPending=null,transferDirty=false,cancelPending=false;
 if(typeof HubServer !== 'undefined') for(const id of ['personModal','settingsModal']) {
   const modal=document.getElementById(id);
@@ -342,7 +344,8 @@ function renderTransfer(recommend=false){
   document.getElementById('transferCurrent').textContent=uiText(catLabel(current.category))+' / '+current.team;
   document.getElementById('transferPending').textContent=cancelPending?uiText('Планираното преместване ще бъде отменено.'):pending?uiText('Планирано')+' · '+fmtDateBg(pending.effectiveDate)+' · '+uiText(catLabel(pending.category))+' / '+pending.team:'';
   document.getElementById('cancelTransferPlan').hidden=!pending || cancelPending;
-  transferStart.min=tomorrow; transferDate.min=tomorrow;
+  const immediate=transferImmediate(), minDate=immediate?today:tomorrow;
+  transferStart.min=minDate; transferDate.min=minDate;
   let valid=true;
   const error=document.getElementById('transferError'); error.textContent='';
   document.getElementById('transferRecommendations').innerHTML='';
@@ -350,16 +353,18 @@ function renderTransfer(recommend=false){
   document.getElementById('transferWindow').textContent='';
   for(const id of ['transferBefore','transferAfter','transferDelta','transferRun','transferRest']) document.getElementById(id).textContent='—';
   const planning=needsTransfer() && !cancelPending;
-  transferStart.disabled=!planning; transferDate.disabled=!planning;
+  transferPlanned.disabled=!planning; document.getElementById('transferPlannedField').hidden=!needsTransfer() || cancelPending;
+  transferStart.disabled=!planning||immediate; transferDate.disabled=!planning||immediate;
+  if(planning&&immediate){ transferStart.value=today; transferDate.value=today; }
   if(planning){
     try{
-      if(!transferStart.value || transferStart.value<tomorrow) throw new Error('Изберете бъдеща дата за активен човек.');
-      const source={...editedPerson,active:document.getElementById('personActive').checked,transfers:(editedPerson.transfers||[]).filter(t=>t.effectiveDate<=today)};
+      if(!transferStart.value || transferStart.value<minDate) throw new Error('Изберете бъдеща дата за активен човек.');
+      const source={...editedPerson,active:document.getElementById('personActive').checked,transfers:(editedPerson.transfers||[]).filter(t=>immediate?t.effectiveDate<today:t.effectiveDate<=today)};
       const options=PersonnelModel.transferOptions(source,{category:personCategory.value,team:personTeam.value},transferStart.value);
       transferDate.max=ShiftSchedule.addDays(transferStart.value,31);
       if(recommend) transferDate.value=options.recommendedDate||transferStart.value;
       const row=options.candidates.find(t=>t.effectiveDate===transferDate.value);
-      if(!row || transferDate.value<tomorrow) throw new Error('Изберете дата от периода за търсене.');
+      if(!row || transferDate.value<minDate) throw new Error('Изберете дата от периода за търсене.');
       valid=row.valid;
       if(!valid) error.textContent=uiText(row.reason==='inactive'?'Преместването е само за активен човек.':row.reason==='overlap'?'Смените се застъпват. Изберете друга дата.':'Преместването изисква почивен ден.');
       document.getElementById('transferWindow').textContent=uiText('Период за сравнение:')+' '+fmtDateBg(options.startDate)+' – '+fmtDateBg(options.endDate);
@@ -380,6 +385,7 @@ function renderTransfer(recommend=false){
   return valid;
 }
 personTeam.addEventListener('change',()=>{transferDirty=true;cancelPending=false;renderTransfer(true);});
+transferPlanned.addEventListener('change',()=>{transferDirty=true;renderTransfer(true);});
 transferStart.addEventListener('change',()=>{transferDirty=true;renderTransfer(true);});
 transferDate.addEventListener('change',()=>{transferDirty=true;renderTransfer(false);});
 document.getElementById('personActive').addEventListener('change',()=>renderTransfer(false));
@@ -405,7 +411,7 @@ function openPersonModal(id=''){
   document.getElementById('personModalTitle').textContent=p?'Редакция на човек':'Нов човек';
   document.getElementById('personId').value=p?.id||'';
   document.getElementById('personName').value=p?.name||'';
-  editedPerson=p?deepClone(p):null; transferDirty=false; cancelPending=false;
+  editedPerson=p?deepClone(p):null; transferDirty=false; cancelPending=false; transferPlanned.checked=true;
   const pending=(p?.transfers||[]).find(t=>t.effectiveDate>localISODate());
   editedPending=pending?{...pending}:null;
   const target=pending||(p?PersonnelModel.assignmentAt(p,localISODate()):null);
@@ -473,10 +479,10 @@ personForm.addEventListener('submit',async e=>{
       const p=employees.find(x=>x.id===id);
       if(!p || JSON.stringify(p)!==JSON.stringify(editedPerson)) throw Object.assign(new Error('conflict'),{code:'REPORT_CONFLICT'});
       const before=deepClone(p);
-      const next=transferDirty ? PersonnelModel.changeTransfer({...p,active:draft.active},planned,localISODate()) : p;
+      const next=transferDirty ? PersonnelModel.changeTransfer({...p,active:draft.active},planned,localISODate(),transferImmediate()) : p;
       if(!draft.active && (next.transfers||[]).some(t=>t.effectiveDate>localISODate())) throw new Error('pending');
       Object.assign(p,next,{name:draft.name,role:draft.role,note:draft.note,active:draft.active});
-      addLog({type:'update',name:p.name,from:locationText(PersonnelModel.assignmentAt(before,localISODate())),to:locationText(PersonnelModel.assignmentAt(p,localISODate())),detail:planned?'Планирано преместване · '+planned.effectiveDate:cancelPending?'Отменено планирано преместване':p.note||''});
+      addLog({type:'update',name:p.name,from:locationText(PersonnelModel.assignmentAt(before,localISODate())),to:locationText(PersonnelModel.assignmentAt(p,localISODate())),detail:planned?(transferImmediate()?'Незабавно преместване · ':'Планирано преместване · ')+planned.effectiveDate:cancelPending?'Отменено планирано преместване':p.note||''});
     }else{
       const p=Object.assign({id:nextEmployeeId()},draft); employees.push(p);
       addLog({type:'create',name:p.name,to:locationText(p),detail:p.note||''});
