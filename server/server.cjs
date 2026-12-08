@@ -12,6 +12,7 @@ const {createImports, limits: importLimits} = require('./imports.cjs');
 const {createNotifications} = require('./notifications.cjs');
 const {createTasks} = require('./tasks.cjs');
 const {createProblems} = require('./problems.cjs');
+const {createAppearance} = require('./appearance.cjs');
 const {createWall} = require('./wall.cjs');
 const {createDeletedLabels} = require('./deleted-labels.cjs');
 const {createTeamRatings} = require('./team-ratings.cjs');
@@ -31,6 +32,7 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
   const accountInstructions = createAccountInstructions(store);
   const avatars = createAccountAvatars(store);
   const activity = createActivity(store);
+  const appearance = createAppearance(store);
   const tasks = createTasks(store, {timezone: taskTimezone, ...(taskNow ? {now: taskNow} : {}), photos: taskPhotos});
   const problems = createProblems(store, {...(taskNow ? {now: taskNow} : {}), photos: taskPhotos});
   const deletedLabels = createDeletedLabels(store, {...(taskNow ? {now: taskNow} : {}), photos: taskPhotos, ...(labelReader ? {reader: labelReader} : {})});
@@ -143,6 +145,8 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
       const mutation = !['GET', 'HEAD'].includes(request.method);
       if (mutation && request.headers.origin !== publicOrigin) throw problem(403, 'ORIGIN_REJECTED');
       if (pathname === '/healthz' && request.method === 'GET') return json(response, 200, {ok: true});
+      // Public so the sign-in page can pick its loading screen; it holds no private data.
+      if (pathname === '/api/appearance' && request.method === 'GET') return json(response, 200, appearance.get());
       if (pathname === '/api/login' && request.method === 'POST') {
         const input = await jsonBody(request);
         const now = Date.now();
@@ -219,6 +223,7 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
           if (request.method !== 'GET') throw problem(405,'METHOD_REJECTED');
           return json(response,200,closeout.read(url.searchParams,user));
         }
+        if (pathname === '/api/appearance' && request.method === 'PUT') return json(response, 200, appearance.set(await jsonBody(request, 1024), currentUser()));
         if (pathname === '/api/admin/activity') {
           const user = authorized('canViewActivity');
           if (request.method !== 'GET') throw problem(405, 'METHOD_REJECTED');
