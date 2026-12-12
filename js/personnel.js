@@ -198,26 +198,38 @@ schedYear.innerHTML=yearsList.map(y=>`<option value="${y}">${y}</option>`).join(
 schedYear.value=now.getFullYear();
 schedMonth.addEventListener('change',renderSchedule);
 schedYear.addEventListener('change',renderSchedule);
+let scrolledToToday=false;
 function renderSchedule(){
   const year=parseInt(schedYear.value,10);
   const month=parseInt(schedMonth.value,10);
   const days=new Date(year,month+1,0).getDate();
   const cols=`76px repeat(${days},31px)`;
+  const todayISO=localISODate();
+  const todayDay=todayISO.startsWith(`${year}-${String(month+1).padStart(2,'0')}-`)?Number(todayISO.slice(8)):0;
   let head=`<div class="schedule-line schedule-head" style="grid-template-columns:${cols}"><div></div>`;
   for(let d=1;d<=days;d++){
     const o=new Date(year,month,d); const wd=(o.getDay()+6)%7; const wk=wd>=5;
-    head+=`<div class="schedule-day${wk?' weekend':''}"><b>${d}</b><span>${WEEKDAYS_SHORT[wd]}</span></div>`;
+    head+=`<div class="schedule-day${wk?' weekend':''}${d===todayDay?' today" aria-current="date':''}"><b>${d}</b><span>${WEEKDAYS_SHORT[wd]}</span></div>`;
   }
   head+='</div>';
   const rows=[...MAIN_TEAMS,'СТИКЕРИ'].map(t=>{
     let s=`<div class="schedule-line" style="grid-template-columns:${cols}"><div class="schedule-team-label"><span class="badge ${teamClass(t)}">${t}</span></div>`;
     for(let d=1;d<=days;d++){
       const o=new Date(year,month,d); const wd=(o.getDay()+6)%7; const wk=wd>=5; const code=shiftCodeFor(t,o);
-      s+=`<div class="schedule-cell shift-${code}${wk?' weekend':''}" title="${d}.${month+1}.${year} — ${SHIFT_LABELS[code]}${t === 'СТИКЕРИ' && code !== 'Н' ? ' · '+ShiftSchedule.STICKERS.hours : ''}">${code}</div>`;
+      // Stickers work a regular day shift: keep code 1 for data, show "Р".
+      const regular=t===ShiftSchedule.STICKERS.team && code!=='Н';
+      s+=`<div class="schedule-cell shift-${code}${wk?' weekend':''}${d===todayDay?' today':''}" title="${d}.${month+1}.${year} — ${regular?'Редовна смяна · '+ShiftSchedule.STICKERS.hours:SHIFT_LABELS[code]}">${regular?'Р':code}</div>`;
     }
     return s+'</div>';
   }).join('');
   document.getElementById('schedWrap').innerHTML=`<div class="schedule-shell">${head}${rows}</div>`;
+  // Narrow screens: bring today into view once, without fighting later manual scrolling.
+  const todayHead=document.querySelector('#schedWrap .schedule-day.today');
+  if(todayHead && !scrolledToToday){
+    const box=document.querySelector('.sched-scroll');
+    box.scrollLeft=todayHead.offsetLeft-box.clientWidth/2;
+    scrolledToToday=true;
+  }
 }
 
 function roleRank(p){

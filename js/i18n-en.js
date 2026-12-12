@@ -667,6 +667,7 @@ const HUB_EN_MESSAGES = {
   "Модел:": "Model:",
   "Може да изберете и двете при преместване през смяната.": "You can select both if the pair moved between areas during the shift.",
   "Н": "Off",
+  "Р": "R",
   "Настройки": "Settings",
   "Настройките са записани.": "Settings saved.",
   "Натрупан тонаж спрямо плана": "Cumulative output against plan",
