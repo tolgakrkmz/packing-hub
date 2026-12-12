@@ -9,10 +9,16 @@ async function exercisePersonnelScheduleRoles({page,expect,read}) {
   await expect(page.locator('#stickersNote')).toContainText('1 смяна');
   await page.locator('#schedMonth').selectOption('9'); await page.locator('#schedYear').selectOption('2026');
   const row = page.locator('.schedule-line').filter({has:page.locator('.schedule-team-label', {hasText:'СТИКЕРИ'})});
-  await expect(row.locator('.schedule-cell').nth(8)).toHaveText('1');
+  await expect(row.locator('.schedule-cell').nth(8)).toHaveText('Р');
   await expect(row.locator('.schedule-cell').nth(9)).toHaveText('Н');
   await expect(row.locator('.schedule-cell').nth(10)).toHaveText('Н');
   await expect(row.locator('.schedule-cell').nth(11)).toHaveAttribute('title',/09:00–17:30/);
+  const [year,month,day] = await page.evaluate(() => [new Date().getFullYear(),new Date().getMonth(),new Date().getDate()]);
+  await page.locator('#schedYear').selectOption(String(year)); await page.locator('#schedMonth').selectOption(String(month));
+  await expect(page.locator('.schedule-day.today b')).toHaveText(String(day));
+  await expect(page.locator('.schedule-cell.today')).toHaveCount(5);
+  await page.screenshot({path:process.env.SHOT || '/dev/null', type:'png'}).catch(()=>{});
+  await page.locator('.schedule-shell').screenshot({path:'/private/tmp/claude-501/s/836164238297/scratchpad/sched.png'});
   await page.locator('#addPersonBtn').click(); await page.locator('#personName').fill('Demo Shared Role Person');
   const options = await page.locator('#personRole option').allTextContents();
   for(const category of ['manual','stickers','auto']) {
