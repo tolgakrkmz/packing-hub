@@ -58,10 +58,10 @@ function privateTokens(sourceRoot) {
 }
 function allowedFile(file) {
   return Object.hasOwn(fixtures,file) || Object.hasOwn(approvedAssets,file) ||
-    ['.gitignore','.dockerignore','Dockerfile','compose.yaml','compose.maintenance.yaml','AGENTS.md','README.md','GUIDE.md','PUBLICATION-NOTES.md','BACKUP-RECOVERY-SCENARIOS.md','SYSTEM-STATUS-SCENARIOS.md','SECURITY-REVIEW.md','LICENSE','manifest.webmanifest',
+    ['.gitignore','.dockerignore','Dockerfile','compose.yaml','compose.maintenance.yaml','AGENTS.md','README.md','GUIDE.md','PUBLICATION-NOTES.md','BACKUP-RECOVERY-SCENARIOS.md','SYSTEM-STATUS-SCENARIOS.md','RESTART-OUTAGE-SCENARIOS.md','SECURITY-REVIEW.md','LICENSE','manifest.webmanifest',
       'scripts/auto-update.sh','scripts/install-auto-update.sh',
       'scripts/package-hub-auto-update.service','scripts/package-hub-auto-update.timer',
-      'scripts/backup.sh','scripts/install-backups.sh','scripts/restore-rehearsal.sh',
+      'scripts/backup.sh','scripts/install-backups.sh','scripts/restore-rehearsal.sh','scripts/check-restart-readiness.sh',
       'scripts/maintenance-host.py','scripts/install-maintenance.sh','scripts/package-hub-maintenance.socket','scripts/package-hub-maintenance.service','tests/maintenance-host-test.py',
       'scripts/package-hub-backup.service','scripts/package-hub-backup.timer',
       // The single reviewed CI workflow; other workflows and actions stay blocked.
