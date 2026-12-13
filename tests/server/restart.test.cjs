@@ -75,7 +75,7 @@ for (const signal of ['SIGTERM', 'SIGKILL']) {
     assert.equal((await restarted.request('/api/data/production-log', null)).status, 401);
     await restarted.login(); // Password verification still works in the new process.
     const appended = await restarted.request('/api/data/production-log', admin, {method: 'PUT',
-      headers: {'If-Match': '"' + restored.revision + '"'}, data: {...restored.data, entries: [...restored.data.entries, {...entry, id: 'demo-restart-next'}]}});
+      headers: {'If-Match': '"' + restored.revision + '"'}, data: {data: {...restored.data, entries: [...restored.data.entries, {...entry, id: 'demo-restart-next'}]}, reason: 'Fictional restart acceptance entry'}});
     assert.equal(appended.status, 200);
     assert.equal((await appended.json()).data.entries.length, 2);
     await restarted.stop('SIGTERM');
