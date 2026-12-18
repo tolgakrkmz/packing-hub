@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бързи въпроси · Package Hub</title>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/package-hub-icon-180.png">
+<link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/layout.css"><link rel="stylesheet" href="css/i18n.css">
+<script src="js/i18n-en.js"></script><script src="js/i18n.js" data-storage-key="portfolio-hub-language"></script>
+<link rel="icon" type="image/svg+xml" href="assets/package-hub-mark.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/brand.css"><link rel="stylesheet" href="css/brand-shell.css">
+<link rel="stylesheet" href="css/quick-questions.css">
+<script src="js/shift-schedule.js" defer></script><script src="js/pair-targets-model.js" defer></script><script src="js/pair-targets-statistics-model.js" defer></script>
+<script src="js/quick-questions-model.js" defer></script><script src="js/quick-questions.js" defer></script>
+</head>
+<body><main class="wrap qq-wrap">
+<a class="hub-brand module-brand" href="index.html" translate="no"><img src="assets/package-hub-mark.svg" width="44" height="44" alt=""><span>Package <span class="brand-hub">Hub</span></span></a>
+<header><p class="qq-eyebrow">Готови отговори</p><h1>Бързи въпроси</h1>
+<p>Изберете въпрос и период. Числата са същите като в „Статистики“.</p></header>
+<form id="qqForm" class="qq-filters">
+<label>Кой е най-слаб<select id="qqSubject"><option value="pairs">Двойки</option><option value="people">Хора в двойки</option></select></label>
+<label>Период<select id="qqPeriod"><option value="days7">Последните 7 дни</option><option value="days30">Последните 30 дни</option><option value="days60" selected>Последните 60 дни</option><option value="days90">Последните 90 дни</option><option value="thisMonth">Този месец</option><option value="lastMonth">Миналия месец</option><option value="custom">Избрани дати</option></select></label>
+<label id="qqFromLabel" hidden>Начална дата<input id="qqFrom" type="date"></label>
+<label id="qqToLabel" hidden>Крайна дата<input id="qqTo" type="date"></label>
+<label>Екип<select id="qqTeam"></select></label>
+<button type="submit">Покажи</button>
+</form>
+<p id="qqMessage" role="status" aria-live="polite"></p>
+<section id="qqResult" hidden aria-label="Отговор">
+<p id="qqPeriodText"></p>
+<ol id="qqRows" class="qq-rows"></ol>
+<div id="qqFewWrap" hidden><h2>Малко данни</h2><p id="qqFewNote"></p><ul id="qqFew" class="qq-few"></ul></div>
+<p><a id="qqLink" href="statistics.html">Отвори „Статистики“</a></p>
+</section>
+</main></body></html>

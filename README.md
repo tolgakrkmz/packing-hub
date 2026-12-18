@@ -29,6 +29,7 @@
 - 🍺 **Shift leads wall** — informal posts with one photo, reactions and comments; server mode only, kept permanently (only the oldest photos give way when the 200 MB photo budget is full).
 - 📦 **Packing instructions** — searchable profiles, folders and attachments.
 - 🔔 **Shared workspace** — live updates, account permissions and optional Web Push.
+- ❓ **Quick questions** — ready answers such as the weakest pairs or people for a chosen period; server mode only.
 - 📽️ **Monthly presentation** — administrators download an editable PowerPoint built in the browser from the month's statistics.
 - 🛠️ **Administration** — accounts and permissions, activity log, system status, report history with recoverable deletion, JSON import/export, scheduled backups and verified restore.
 

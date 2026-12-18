@@ -44,7 +44,7 @@ function renderHubServerShell({boot, currentModule, can, canViewModule, applySer
   const moduleLabel = document.createElement('label'); moduleLabel.setAttribute('for', 'serverModuleSelect'); moduleLabel.textContent = 'Модул';
   const moduleSelect = document.createElement('select'); moduleSelect.id = 'serverModuleSelect';
   const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.disabled = true; placeholder.textContent = 'Избери модул'; moduleSelect.append(placeholder);
-  const modules = [['index', 'Начална страница'], ['tasks', 'Задачи'], ['shift-closeout','Край на смяната'], ['production-log', 'Тонаж и брак'], ['line-downtime', 'Аварии на линията'], ['personnel', 'Смени и хора'], ['pair-targets', 'Двойки и таргети'], ['deleted-labels', 'Грешни етикети'], ['package-instructions', 'Инструкции за опаковане'], ['statistics', 'Статистики'], ['problems', 'Глобални проблеми'], ['wall', 'Стена']];
+  const modules = [['index', 'Начална страница'], ['tasks', 'Задачи'], ['shift-closeout','Край на смяната'], ['production-log', 'Тонаж и брак'], ['line-downtime', 'Аварии на линията'], ['personnel', 'Смени и хора'], ['pair-targets', 'Двойки и таргети'], ['deleted-labels', 'Грешни етикети'], ['package-instructions', 'Инструкции за опаковане'], ['statistics', 'Статистики'], ['quick-questions', 'Бързи въпроси'], ['problems', 'Глобални проблеми'], ['wall', 'Стена']];
   for (const [name, title] of modules) {
     if (name !== 'index' && !canViewModule(name)) continue;
     const option = document.createElement('option'); option.value = name === 'index' ? '/' : '/' + name; option.textContent = title;
@@ -259,6 +259,8 @@ function renderHubServerShell({boot, currentModule, can, canViewModule, applySer
     if (labelsLink && can('canViewDeletedLabels')) labelsLink.hidden = false;
     const problemsLink = document.querySelector('a[href="/problems"],a[href="problems.html"]');
     if (problemsLink && can('canViewProblems')) problemsLink.hidden = false;
+    const questionsLink = document.querySelector('a[href="/quick-questions"],a[href="quick-questions.html"]');
+    if (questionsLink && can('canViewStatistics')) questionsLink.hidden = false;
     const wallLink = document.querySelector('a[href="/wall"],a[href="wall.html"]');
     if (wallLink && can('canViewWall')) wallLink.hidden = false;
     document.querySelector('.sub').textContent = 'Общи данни за всички устройства. Изберете модул.';
