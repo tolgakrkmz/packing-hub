@@ -1493,15 +1493,16 @@ available. Reasons count reports, not downtime minutes.
 
 ## Quick questions
 
-Server mode only. **Quick questions** (`/quick-questions`) answers fixed questions
-without any outside service: choose **Pairs** or **People in pairs**, a period
-(last 7, 30, 60 or 90 days, this month, last month, or chosen dates) and an
-optional team, then press **Show**. The answer lists the weakest pairs or people,
-worst success rate first, then tonnage against target. It uses the same ranking
-as Statistics, so the numbers match that screen. Pending and cancelled plans are
-not reports. Pairs or people with fewer than three reports in the period are
-listed apart as too little data instead of being ranked. The screen needs the
-Statistics permission, reads the existing pair-targets data and changes nothing.
+Server mode only. A small robot button 🤖 sits in the bottom-right corner of every
+screen for accounts with the Statistics permission. It opens a panel with fixed
+questions and needs no outside service: choose **Pairs** or **People in pairs**,
+a period (last 7, 30, 60 or 90 days, this month, last month, or chosen dates) and
+an optional team, then press **Show**. The answer lists the weakest pairs or
+people, worst success rate first, then tonnage against target. It uses the same
+ranking as Statistics, so the numbers match that screen. Pending and cancelled
+plans are not reports. Pairs or people with fewer than three reports in the period
+are listed apart as too little data instead of being ranked. The panel reads the
+existing pair-targets data, changes nothing and loads its models only when opened.
 
 ```sh
 node --test tests/quick-questions.test.cjs tests/server/quick-questions.test.cjs

@@ -2201,15 +2201,12 @@ Object.assign(HUB_EN_MESSAGES, {
   "Т / човек / смяна по линии е за целия избран месец, от живите данни: хората от двойките на всяка смяна и разбивката Автоматична / Ръчна в „Тонаж и брак“. Смесена двойка се брои по половина на всяка линия.": "Line t / person / shift covers the whole selected month and uses live data: the people in each shift's pairs and the Automatic / Manual breakdown in Production & Scrap. A mixed pair counts half on each line."
 });
 Object.assign(HUB_EN_MESSAGES, {
-  "Бързи въпроси": "Quick questions", "Готови отговори": "Ready answers",
-  "Изберете въпрос и период. Числата са същите като в „Статистики“.": "Pick a question and a period. The numbers are the same as in Statistics.",
+  "Бързи въпроси": "Quick questions",
   "Кой е най-слаб": "Weakest", "Хора в двойки": "People in pairs",
   "Последните 7 дни": "Last 7 days", "Последните 30 дни": "Last 30 days", "Последните 60 дни": "Last 60 days", "Последните 90 дни": "Last 90 days",
   "Този месец": "This month", "Миналия месец": "Last month", "Избрани дати": "Selected dates", "Начална дата": "Start date", "Крайна дата": "End date",
-  "Отговор": "Answer", "Малко данни": "Too little data", "Постигнати": "Achieved", "от целта": "of target", "Отчетени двойки": "Reported pairs",
+  "Малко данни": "Too little data", "Постигнати": "Achieved", "от целта": "of target", "Отчетени двойки": "Reported pairs",
   "Под 3 отчета — недостатъчно за класиране.": "Fewer than 3 reports — not enough to rank.",
   "Няма отчети за този период.": "No reports for this period.", "Няма непостигнати цели за този период.": "No missed targets in this period.",
   "Невалиден период.": "Invalid period.", "Началната дата е след крайната.": "The start date is after the end date.",
-  "Отвори „Статистики“": "Open Statistics",
-  "Готови отговори: най-слабите двойки и хора за избран период.": "Ready answers: the weakest pairs and people for a chosen period."
 });
