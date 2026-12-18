@@ -1495,14 +1495,24 @@ available. Reasons count reports, not downtime minutes.
 
 Server mode only. A small robot button 🤖 sits in the bottom-right corner of every
 screen for accounts with the Statistics permission. It opens a panel with fixed
-questions and needs no outside service: choose **Pairs** or **People in pairs**,
-a period (last 7, 30, 60 or 90 days, this month, last month, or chosen dates) and
-an optional team, then press **Show**. The answer lists the weakest pairs or
-people, worst success rate first, then tonnage against target. It uses the same
-ranking as Statistics, so the numbers match that screen. Pending and cancelled
-plans are not reports. Pairs or people with fewer than three reports in the period
-are listed apart as too little data instead of being ranked. The panel reads the
-existing pair-targets data, changes nothing and loads its models only when opened.
+questions and needs no outside service. Pick a question, a period (last 7, 30, 60
+or 90 days, this month, last month, or chosen dates) and, where it applies, a team,
+then press **Show**. Questions, grouped:
+
+- **Production:** total output and scrap, output by team, strongest and weakest
+  days, scrap by team, monthly goal progress, automatic or manual packing, and
+  scheduled shifts without an output report.
+- **Line downtime:** total downtime, by reason, by team, and the longest stops.
+- **Pairs and targets:** weakest and strongest pairs or people, success by team,
+  reasons for missed goals, and pairs without a report.
+- **Comparison:** the chosen period against the equally long one before it.
+- **People:** active headcount by team.
+
+Every answer is computed in the browser from the same data and the same rules as
+Statistics, changes nothing and sends nothing outside. Pending and cancelled pair
+plans are not reports. Pairs or people with fewer than three reports are listed
+apart as too little data instead of being ranked. The panel loads its code only
+when opened.
 
 ```sh
 node --test tests/quick-questions.test.cjs tests/server/quick-questions.test.cjs

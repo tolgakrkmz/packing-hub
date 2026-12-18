@@ -4,19 +4,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const sandbox = vm.createContext({Date, Infinity});
-for (const file of ['shift-schedule', 'pair-targets-model', 'pair-targets-statistics-model', 'quick-questions-model']) {
+const sandbox = vm.createContext({Date, Infinity, Intl});
+for (const file of ['i18n-en', 'shift-schedule', 'pair-targets-model', 'pair-targets-statistics-model', 'quick-questions-model']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), sandbox);
 }
-const model = vm.runInContext('QuickQuestions', sandbox);
+const model = vm.runInContext('QuickQuestions', sandbox), english = vm.runInContext('HUB_EN_MESSAGES', sandbox);
 const plain = value => JSON.parse(JSON.stringify(value));
+const demo = name => JSON.parse(fs.readFileSync(path.join(root, 'data', name + '.json'), 'utf8'));
+const ask = (id, input) => plain(model.ask(id, input));
+const range = {from: '2026-11-01', to: '2026-11-30'};
 let next = 0;
-function entry(pair, date, achieved, overrides = {}) {
-  const [a, b] = pair;
-  return {id: 'e' + (++next), date, shiftCode: 1, team: 'А', members: [{id: a, name: 'Демо ' + a}, {id: b, name: 'Демо ' + b}],
-    areas: ['auto'], targetKg: 100, targetCrates: 10, result: {kg: achieved ? 100 : 50, crates: achieved ? 10 : 5, reasonKey: achieved ? '' : 'other', reasonText: ''}, ...overrides};
-}
-const repeat = (pair, date, achievedFlags, overrides) => achievedFlags.map(flag => entry(pair, date, flag, overrides));
+const pairEntry = (pair, date, achieved, overrides = {}) => ({id: 'e' + (++next), date, shiftCode: 1, team: 'А', areas: ['auto'], targetKg: 100, targetCrates: 10,
+  members: pair.map(id => ({id, name: 'Демо ' + id})), result: {kg: achieved ? 100 : 50, crates: achieved ? 10 : 5, reasonKey: achieved ? '' : 'other', reasonText: ''}, ...overrides});
+const repeat = (pair, date, flags, overrides) => flags.map(flag => pairEntry(pair, date, flag, overrides));
+const prod = (date, shift, tonnage, brak = 0, breakdown) => ({id: 'p' + (++next), date, shift, tonnage, brak, ...(breakdown ? {breakdown} : {})});
+const stop = (date, shift, durationMin, reason) => ({id: 's' + (++next), date, shift, durationMin, reason});
 
 test('presets cover whole days up to today and the previous calendar month', () => {
   assert.deepEqual(plain(model.period('days60', '2026-12-18')), {from: '2026-10-20', to: '2026-12-18'});
@@ -31,35 +33,90 @@ test('custom periods reject invalid, reversed and unknown input', () => {
   assert.throws(() => model.period('custom', '2026-12-18', {}));
   assert.throws(() => model.period('nonsense', '2026-12-18'));
 });
-test('weakest pair is ranked by success, limited to the period and team, and small samples are separate', () => {
-  const entries = [
-    ...repeat(['a1', 'a2'], '2026-11-02', [true, false, false]),   // 33 %
-    ...repeat(['b1', 'b2'], '2026-11-03', [true, true, false]),    // 67 %
-    ...repeat(['c1', 'c2'], '2026-11-04', [false]),                // one report: too few
-    ...repeat(['d1', 'd2'], '2026-11-05', [true, true, true]),     // never missed: not listed
-    ...repeat(['a1', 'a2'], '2026-01-02', [false, false, false]),  // outside the period
-    ...repeat(['e1', 'e2'], '2026-11-06', [false, false, false], {team: 'Б'})
-  ];
-  const all = model.weakest({entries, from: '2026-10-20', to: '2026-12-18'});
-  assert.deepEqual(plain(all.rows.map(row => [row.name, row.achieved, row.reported])),
-    [['Демо e1 + Демо e2', 0, 3], ['Демо a1 + Демо a2', 1, 3], ['Демо b1 + Демо b2', 2, 3]]);
-  assert.deepEqual(plain(all.fewData.map(row => row.name)), ['Демо c1 + Демо c2']);
-  assert.equal(all.reported, 13);
-  const teamA = model.weakest({entries, from: '2026-10-20', to: '2026-12-18', team: 'А'});
-  assert.equal(teamA.rows[0].name, 'Демо a1 + Демо a2');
-  assert.equal(teamA.reported, 10);
+test('every text of every question has an English translation', () => {
+  for (const [key, text] of Object.entries(plain(model.T))) assert.ok(english[text], key + ': ' + text);
+  for (const question of model.catalog) assert.ok(model.T[question.title] && model.T[question.group], question.id);
 });
-test('pending and cancelled plans are not reports, and an empty period is explicit', () => {
-  const pending = entry(['p1', 'p2'], '2026-11-02', true, {result: null});
-  const cancelled = entry(['q1', 'q2'], '2026-11-02', true, {result: null, cancellation: {reasonKey: 'cleaning', reasonText: '', cancelledAt: '2026-11-02T07:00:00Z'}});
-  const answer = model.weakest({entries: [pending, cancelled], from: '2026-11-01', to: '2026-11-30'});
-  assert.equal(answer.reported, 0);
-  assert.deepEqual(plain(answer.rows), []);
-  assert.deepEqual(plain(answer.fewData), []);
+test('every question runs on empty data and on the fictional demo data without throwing', () => {
+  const input = {production: demo('production-log').entries, goalTons: demo('production-log').goalTons, downtime: demo('line-downtime').entries, pairs: demo('pair-targets').entries,
+    workforce: {totalActive: 4, stickers: 1, auto: {А: 1, Б: 1, В: 1, Г: 1}, manual: {А: 0, Б: 0, В: 0, Г: 0}, production: {А: 1, Б: 1, В: 1, Г: 1}}};
+  for (const question of model.catalog) {
+    const blank = ask(question.id, range), filled = ask(question.id, {...input, from: '2026-09-01', to: '2026-10-31'});
+    assert.ok(blank.empty || blank.rows || blank.lines, question.id);
+    assert.ok(!filled.empty && (filled.rows?.length || filled.lines?.length), question.id + ' on demo data');
+  }
 });
-test('people ranking follows the same period and threshold rules', () => {
-  const entries = repeat(['x1', 'x2'], '2026-11-02', [false, false, true]);
-  const people = model.weakest({entries, from: '2026-11-01', to: '2026-11-30', subject: 'people'});
-  assert.deepEqual(plain(people.rows.map(row => row.name)).sort(), ['Демо x1', 'Демо x2']);
-  assert.equal(people.rows[0].reported, 3);
+test('weakest pair is ranked by success, limited to period and team, and small samples are separate', () => {
+  const entries = [...repeat(['a1', 'a2'], '2026-11-02', [true, false, false]), ...repeat(['b1', 'b2'], '2026-11-03', [true, true, false]),
+    ...repeat(['c1', 'c2'], '2026-11-04', [false]), ...repeat(['d1', 'd2'], '2026-11-05', [true, true, true]),
+    ...repeat(['a1', 'a2'], '2026-01-02', [false, false, false]), ...repeat(['e1', 'e2'], '2026-11-06', [false, false, false], {team: 'Б'})];
+  const all = ask('worstPairs', {pairs: entries, from: '2026-10-20', to: '2026-12-18'});
+  assert.deepEqual(all.rows.map(row => row.name), ['Демо e1 + Демо e2', 'Демо a1 + Демо a2', 'Демо b1 + Демо b2']);
+  assert.deepEqual(all.few.map(row => row.name), ['Демо c1 + Демо c2']);
+  assert.match(all.lines[0][1], /^13$/);
+  assert.equal(ask('worstPairs', {pairs: entries, from: '2026-10-20', to: '2026-12-18', team: 'А'}).rows[0].name, 'Демо a1 + Демо a2');
+  assert.deepEqual(ask('worstPeople', {pairs: repeat(['x1', 'x2'], '2026-11-02', [false, false, true]), ...range}).rows.map(row => row.name).sort(), ['Демо x1', 'Демо x2']);
+});
+test('strongest pairs need three reports and pending or cancelled plans are not reports', () => {
+  const entries = [...repeat(['g1', 'g2'], '2026-11-02', [true, true, true]), ...repeat(['h1', 'h2'], '2026-11-02', [true, true, false, false]), ...repeat(['i1', 'i2'], '2026-11-02', [true])];
+  const best = ask('bestPairs', {pairs: entries, ...range});
+  assert.equal(best.rows[0].name, 'Демо g1 + Демо g2');
+  assert.ok(!best.rows.some(row => row.name.includes('i1')));
+  const pending = pairEntry(['p1', 'p2'], '2026-11-02', true, {result: null});
+  const cancelled = pairEntry(['q1', 'q2'], '2026-11-02', true, {result: null, cancellation: {reasonKey: 'cleaning', reasonText: '', cancelledAt: '2026-11-02T07:00:00Z'}});
+  assert.equal(ask('worstPairs', {pairs: [pending, cancelled], ...range}).empty, model.T.noReports);
+  const open = ask('pairPending', {pairs: [pending, cancelled], ...range});
+  assert.equal(open.rows.length, 1);
+  assert.equal(open.rows[0].name, 'Демо p1 + Демо p2');
+});
+test('pair teams and missed-goal reasons are counted from reports only', () => {
+  const entries = [...repeat(['a1', 'a2'], '2026-11-02', [true, false]), ...repeat(['b1', 'b2'], '2026-11-03', [true, true], {team: 'Б'})];
+  const teams = ask('pairTeams', {pairs: entries, ...range});
+  assert.deepEqual(teams.rows.map(row => row.name), ['А', 'Б']);
+  const reasons = ask('pairReasons', {pairs: entries, ...range});
+  assert.equal(reasons.lines[0][1], '1');
+  assert.equal(reasons.rows.length, 1);
+});
+test('production questions sum tonnage and scrap, rank days and teams, and check the monthly goal', () => {
+  const rows = [prod('2026-11-02', 'А', 2000, 20, {autoKg: 1500, manKg: 500, autoCrates: 60, manCrates: 20}), prod('2026-11-02', 'Б', 500, 50), prod('2026-11-03', 'А', 3000, 30, {autoKg: 2000, manKg: 1000, autoCrates: 80, manCrates: 40}), prod('2026-10-01', 'А', 9999)];
+  const total = ask('prodTotal', {production: rows, ...range});
+  assert.deepEqual(total.lines.slice(0, 3), [[model.T.totalOutput, '5,5 т'], [model.T.scrap, '0,1 т (1,8%)'], [model.T.reports, '3']]);
+  assert.equal(ask('prodTotal', {production: rows, ...range, team: 'Б'}).lines[0][1], '0,5 т');
+  assert.deepEqual(ask('prodByTeam', {production: rows, ...range}).rows.map(row => row.name), ['А', 'Б']);
+  assert.deepEqual(ask('scrapByTeam', {production: rows, ...range}).rows.map(row => row.name), ['Б', 'А']);
+  assert.deepEqual(ask('bestDays', {production: rows, ...range}).rows.map(row => row.name), ['03.11.2026', '02.11.2026']);
+  assert.deepEqual(ask('weakDays', {production: rows, ...range}).rows.map(row => row.name), ['02.11.2026', '03.11.2026']);
+  const goal = ask('goal', {production: rows, goalTons: 12, from: '2026-11-01', to: '2026-11-30'});
+  assert.deepEqual(goal.lines.map(line => line[1]), ['11.2026', '12 т', '5,5 т', '46%', '6,5 т']);
+  assert.equal(ask('goal', {production: rows, ...range}).empty, model.T.noGoal);
+  const packaging = ask('packaging', {production: rows, ...range});
+  assert.equal(packaging.rows[0].facts[1][1], '70%');
+  assert.equal(packaging.rows[1].facts[1][1], '30%');
+});
+test('missing reports list scheduled shifts without a tonnage report', () => {
+  const result = ask('missing', {production: [prod('2026-11-02', 'А', 1000)], from: '2026-11-02', to: '2026-11-03'});
+  const expected = Number(result.lines[0][1]), reported = Number(result.lines[1][1]);
+  assert.ok(expected >= 2 && reported <= 1 && reported < expected);
+  assert.equal(result.rows.length, Math.min(10, expected - reported));
+});
+test('downtime questions group by reason and team and respect the team filter', () => {
+  const stops = [stop('2026-11-02', 'А', 90, 'Липса на материал'), stop('2026-11-03', 'Б', 30, 'Липса на материал'), stop('2026-11-04', 'А', 60, ''), stop('2026-12-01', 'А', 500, 'Друго')];
+  assert.deepEqual(ask('downTotal', {downtime: stops, ...range}).lines.map(line => line[1]), ['3', '3ч 0мин', '1ч 0мин', '1ч 30мин']);
+  assert.deepEqual(ask('downReasons', {downtime: stops, ...range}).rows.map(row => row.name), ['Липса на материал', model.T.noReason]);
+  assert.deepEqual(ask('downTeams', {downtime: stops, ...range}).rows.map(row => row.name), ['А', 'Б']);
+  assert.equal(ask('longest', {downtime: stops, ...range}).rows[0].facts[0][1], '1ч 30мин');
+  assert.equal(ask('downTotal', {downtime: stops, ...range, team: 'Б'}).lines[0][1], '1');
+});
+test('the comparison uses the equally long period before the chosen one', () => {
+  const rows = [prod('2026-11-05', 'А', 2000, 20), prod('2026-10-25', 'А', 1000, 10)];
+  const result = ask('compare', {production: rows, downtime: [stop('2026-11-05', 'А', 60, 'Друго')], from: '2026-11-01', to: '2026-11-10'});
+  assert.equal(result.lines[1][1], '22.10.2026 – 31.10.2026');
+  assert.deepEqual(result.rows[0].facts.map(item => item[1]), ['2 т', '1 т', '+100%']);
+  assert.equal(result.rows[3].facts[1][1], '0мин');
+  assert.equal(result.rows[3].facts[2][1], '—');
+});
+test('headcount is shown only when the personnel counts exist', () => {
+  assert.equal(ask('headcount', range).empty, model.T.noData);
+  const counts = {totalActive: 9, stickers: 1, auto: {А: 1, Б: 2, В: 0, Г: 1}, manual: {А: 1, Б: 0, В: 2, Г: 1}, production: {А: 2, Б: 2, В: 2, Г: 2}};
+  assert.equal(ask('headcount', {workforce: counts, ...range}).rows[1].facts[0][1], '2');
 });
