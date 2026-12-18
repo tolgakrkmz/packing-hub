@@ -3,12 +3,18 @@ const QuickQuestions = (() => {
   const MIN_REPORTS = 3;
   // Every user-facing text lives here so a test can prove each one has an English translation.
   const T = {
-    gProduction: 'Производство', gDowntime: 'Аварии на линията', gPairs: 'Двойки и таргети', gCompare: 'Сравнение', gPeople: 'Хора',
+    gProduction: 'Производство', gDowntime: 'Аварии на линията', gPairs: 'Двойки и таргети', gCompare: 'Сравнение', gPeople: 'Хора', gShifts: 'Смени и дни',
     qProdTotal: 'Колко тонаж и брак има?', qProdByTeam: 'Тонаж по екипи', qBestDays: 'Най-силните дни по тонаж', qWeakDays: 'Най-слабите дни по тонаж',
     qScrapByTeam: 'Брак по екипи', qGoal: 'Как върви месечната цел?', qPackaging: 'Автоматична или ръчна опаковка', qMissing: 'Кои смени нямат отчет за тонаж?',
     qDownTotal: 'Колко е общият престой?', qDownReasons: 'Престои по причина', qDownTeams: 'Престои по екипи', qLongest: 'Най-дългите престои',
     qWorstPairs: 'Най-слабите двойки', qWorstPeople: 'Най-слабите хора в двойки', qBestPairs: 'Най-силните двойки', qBestPeople: 'Най-силните хора в двойки',
     qPairTeams: 'Успеваемост на двойките по екипи', qPairReasons: 'Защо не са постигнати целите на двойките?', qPairPending: 'Кои двойки са без отчет?',
+    qLastDay: 'Как мина последният ден с отчети?', qForecast: 'Ще изпълним ли месечната цел?', qWeekday: 'Кои дни от седмицата са най-слаби?', qWorstShifts: 'Най-слабите смени по тонаж',
+    qHighScrap: 'Смени с най-висок брак', qDownDays: 'Дни с най-много престой', qDownRepeat: 'Повтарящи се причини за престой по екип', qPairStreak: 'Двойки с поредни непостигнати цели',
+    lastDay: 'Последен ден с отчети', dayAverage: 'Средно на ден за периода', difference: 'Спрямо средното', pairsResult: 'Двойки', downtimeShift: 'Престой', elapsedDays: 'Изминали дни', daysLeft: 'Оставащи дни',
+    pace: 'Среден тонаж на ден до сега', projection: 'Прогноза за края на месеца', needPerDay: 'Нужни на ден до края', verdict: 'Оценка', onTrack: 'Целта е в обсега', offTrack: 'При това темпо целта не се изпълнява', goalDone: 'Целта е изпълнена', monthOver: 'Месецът е приключил',
+    daysCounted: 'Дни с отчети', streak: 'Поредни непостигнати', lastReport: 'Последен отчет', noStreak: 'Няма двойки с две или повече поредни непостигнати цели.', noRepeat: 'Няма причина, повтаряна поне два пъти при един екип.',
+    mon: 'Понеделник', tue: 'Вторник', wed: 'Сряда', thu: 'Четвъртък', fri: 'Петък', sat: 'Събота', sun: 'Неделя',
     qCompare: 'Как сме спрямо предходния период?', qHeadcount: 'Колко хора има по екипи?',
     totalOutput: 'Общ тонаж', scrap: 'Брак', reports: 'Получени отчети', avgReport: 'Среден тонаж на отчет', avgDay: 'Среден тонаж на ден', share: 'Дял',
     scrapRate: 'Процент брак', day: 'Ден', month: 'Месец', goal: 'Месечна цел', achieved: 'Постигнато', goalPct: 'Изпълнение на целта', remaining: 'Остава',
@@ -167,6 +173,64 @@ const QuickQuestions = (() => {
       const pending = pairs(input).filter(entry => !entry.cancellation && PairTargets.status(entry) === 'pending'); if (!pending.length) return {empty: T.noData};
       return {lines: [fact(T.pairsOfPending, pending.length)], rows: pending.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
         .map(entry => ({name: entry.members.map(person => person.name).join(' + '), data: true, facts: [fact(T.day, dayText(entry.date)), fact(T.team, entry.team)]}))};
+    }},
+    {id: 'lastDay', group: 'gShifts', title: 'qLastDay', needs: ['production-log', 'line-downtime', 'pair-targets'], team: true, run(input) {
+      const rows = production(input); if (!rows.length) return none;
+      const date = rows.reduce((top, row) => row.date > top ? row.date : top, ''), day = rows.filter(row => row.date === date), kg = sum(day, 'tonnage');
+      const days = new Set(rows.map(row => row.date)).size, average = sum(rows, 'tonnage') / days;
+      return {lines: [fact(T.lastDay, dayText(date)), fact(T.totalOutput, tons(kg)), fact(T.dayAverage, tons(average)), fact(T.difference, signed(change(kg, average)))],
+        rows: day.sort((a, b) => a.shift.localeCompare(b.shift, 'bg')).map(row => {
+          const stops = sum(downtime(input).filter(stopRow => stopRow.date === date && stopRow.shift === row.shift), 'durationMin');
+          const summary = PairTargetsStatistics.summarize(pairs(input).filter(entry => entry.date === date && entry.team === row.shift));
+          return {name: row.shift, data: true, facts: [fact(T.totalOutput, tons(row.tonnage)), fact(T.scrapRate, pct1(share(row.brak, row.tonnage))), fact(T.downtimeShift, mins(stops)),
+            fact(T.pairsResult, summary.reported ? `${summary.achieved} / ${summary.reported}` : '—')]};
+        })};
+    }},
+    {id: 'forecast', group: 'gProduction', title: 'qForecast', needs: ['production-log'], team: false, run(input) {
+      if (!input.goalTons) return {empty: T.noGoal};
+      const month = input.to.slice(0, 7), total = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate(), elapsed = Number(input.to.slice(8)), left = total - elapsed;
+      const kg = sum(input.production.filter(row => row.date.startsWith(month) && row.date <= input.to), 'tonnage'), goalKg = input.goalTons * 1000, pace = kg / elapsed, projected = pace * total;
+      const verdict = kg >= goalKg ? T.goalDone : left <= 0 ? T.monthOver : projected >= goalKg ? T.onTrack : T.offTrack;
+      return {lines: [fact(T.month, dayText(month + '-01').slice(3)), fact(T.goal, tons(goalKg)), fact(T.achieved, tons(kg)), fact(T.elapsedDays, elapsed), fact(T.daysLeft, left),
+        fact(T.pace, tons(pace)), fact(T.projection, `${tons(projected)} (${pct(share(projected, goalKg))})`), ...(left > 0 && kg < goalKg ? [fact(T.needPerDay, tons((goalKg - kg) / left))] : []), fact(T.verdict, verdict)]};
+    }},
+    {id: 'weekday', group: 'gShifts', title: 'qWeekday', needs: ['production-log'], team: true, run(input) {
+      const rows = production(input); if (!rows.length) return none;
+      const names = [T.sun, T.mon, T.tue, T.wed, T.thu, T.fri, T.sat], days = groupBy(rows, row => row.date);
+      const byWeekday = groupBy([...days.entries()].map(([date, group]) => ({weekday: new Date(date + 'T00:00:00Z').getUTCDay(), kg: sum(group, 'tonnage')})), row => row.weekday);
+      return {rows: [...byWeekday.entries()].map(([weekday, group]) => ({name: names[weekday], average: sum(group, 'kg') / group.length, count: group.length}))
+        .sort((a, b) => a.average - b.average).map(row => ({name: row.name, facts: [fact(T.dayAverage, tons(row.average)), fact(T.daysCounted, row.count)]}))};
+    }},
+    {id: 'worstShifts', group: 'gShifts', title: 'qWorstShifts', needs: ['production-log'], team: true, run(input) {
+      const rows = production(input).filter(row => Number(row.tonnage) > 0); if (!rows.length) return none;
+      return {rows: rows.slice().sort((a, b) => a.tonnage - b.tonnage).slice(0, 5).map(row => ({name: `${dayText(row.date)} · ${row.shift}`, data: true, facts: [fact(T.totalOutput, tons(row.tonnage)), fact(T.scrapRate, pct1(share(row.brak, row.tonnage)))]}))};
+    }},
+    {id: 'highScrap', group: 'gShifts', title: 'qHighScrap', needs: ['production-log'], team: true, run(input) {
+      const rows = production(input).filter(row => Number(row.tonnage) > 0 && Number(row.brak) > 0); if (!rows.length) return none;
+      return {rows: rows.slice().sort((a, b) => b.brak / b.tonnage - a.brak / a.tonnage).slice(0, 5).map(row => ({name: `${dayText(row.date)} · ${row.shift}`, data: true, facts: [fact(T.scrapRate, pct1(share(row.brak, row.tonnage))), fact(T.scrap, tons(row.brak)), fact(T.totalOutput, tons(row.tonnage))]}))};
+    }},
+    {id: 'downDays', group: 'gDowntime', title: 'qDownDays', needs: ['line-downtime'], team: true, run(input) {
+      const rows = downtime(input); if (!rows.length) return {empty: T.noData};
+      return {rows: [...groupBy(rows, row => row.date).entries()].map(([date, group]) => ({date, minutes: sum(group, 'durationMin'), count: group.length}))
+        .sort((a, b) => b.minutes - a.minutes).slice(0, 5).map(row => ({name: dayText(row.date), data: true, facts: [fact(T.minutes, mins(row.minutes)), fact(T.count, row.count)]}))};
+    }},
+    {id: 'downRepeat', group: 'gDowntime', title: 'qDownRepeat', needs: ['line-downtime'], team: true, run(input) {
+      const rows = downtime(input); if (!rows.length) return {empty: T.noData};
+      const repeated = [...groupBy(rows, row => row.shift + '|' + (String(row.reason || '').trim() || T.noReason)).entries()].filter(([, group]) => group.length >= 2);
+      if (!repeated.length) return {empty: T.noRepeat};
+      return {rows: repeated.map(([key, group]) => ({name: key.split('|')[0], reason: key.split('|')[1], minutes: sum(group, 'durationMin'), count: group.length})).sort((a, b) => b.count - a.count || b.minutes - a.minutes).slice(0, 8)
+        .map(row => ({name: row.name, data: true, facts: [fact(T.reason, row.reason), fact(T.count, row.count), fact(T.minutes, mins(row.minutes))]}))};
+    }},
+    {id: 'pairStreak', group: 'gPairs', title: 'qPairStreak', needs: ['pair-targets'], team: true, run(input) {
+      const reports = pairs(input).filter(entry => ['achieved', 'missed'].includes(PairTargets.status(entry)));
+      if (!reports.length) return none;
+      const streaks = [...groupBy(reports, entry => entry.members.map(person => person.id).sort().join('+')).values()].map(group => {
+        group.sort((a, b) => a.date.localeCompare(b.date) || a.shiftCode - b.shiftCode);
+        let run = 0; for (let index = group.length - 1; index >= 0 && PairTargets.status(group[index]) === 'missed'; index--) run++;
+        return {name: group[0].members.map(person => person.name).join(' + '), run, last: group[group.length - 1].date};
+      }).filter(row => row.run >= 2).sort((a, b) => b.run - a.run || b.last.localeCompare(a.last)).slice(0, 8);
+      if (!streaks.length) return {empty: T.noStreak};
+      return {rows: streaks.map(row => ({name: row.name, data: true, facts: [fact(T.streak, row.run), fact(T.lastReport, dayText(row.last))]}))};
     }},
     {id: 'compare', group: 'gCompare', title: 'qCompare', needs: ['production-log', 'line-downtime'], team: true, run(input) {
       const length = dayCount(input.from, input.to), before = {from: ShiftSchedule.addDays(input.from, -length), to: ShiftSchedule.addDays(input.from, -1), team: input.team};

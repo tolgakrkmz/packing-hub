@@ -43,7 +43,9 @@ test('every question runs on empty data and on the fictional demo data without t
   for (const question of model.catalog) {
     const blank = ask(question.id, range), filled = ask(question.id, {...input, from: '2026-09-01', to: '2026-10-31'});
     assert.ok(blank.empty || blank.rows || blank.lines, question.id);
-    assert.ok(!filled.empty && (filled.rows?.length || filled.lines?.length), question.id + ' on demo data');
+    // The demo pairs have no run of consecutive misses, so an honest empty answer is right there.
+    if (question.id === 'pairStreak') assert.equal(filled.empty, model.T.noStreak);
+    else assert.ok(!filled.empty && (filled.rows?.length || filled.lines?.length), question.id + ' on demo data');
   }
 });
 test('weakest pair is ranked by success, limited to period and team, and small samples are separate', () => {
@@ -119,4 +121,44 @@ test('headcount is shown only when the personnel counts exist', () => {
   assert.equal(ask('headcount', range).empty, model.T.noData);
   const counts = {totalActive: 9, stickers: 1, auto: {А: 1, Б: 2, В: 0, Г: 1}, manual: {А: 1, Б: 0, В: 2, Г: 1}, production: {А: 2, Б: 2, В: 2, Г: 2}};
   assert.equal(ask('headcount', {workforce: counts, ...range}).rows[1].facts[0][1], '2');
+});
+test('the last reported day lists each shift against the period average', () => {
+  const rows = [prod('2026-11-02', 'А', 1000, 10), prod('2026-11-03', 'А', 4000, 40), prod('2026-11-03', 'Б', 2000, 0)];
+  const result = ask('lastDay', {production: rows, downtime: [stop('2026-11-03', 'А', 45, 'Друго'), stop('2026-11-02', 'А', 99, 'Друго')],
+    pairs: [pairEntry(['a', 'b'], '2026-11-03', true), pairEntry(['c', 'd'], '2026-11-03', false)], ...range});
+  assert.deepEqual(result.lines.map(line => line[1]), ['03.11.2026', '6 т', '3,5 т', '+71%']);
+  assert.deepEqual(result.rows.map(row => row.name), ['А', 'Б']);
+  assert.deepEqual(result.rows[0].facts.map(item => item[1]), ['4 т', '1%', '45мин', '1 / 2']);
+  assert.equal(result.rows[1].facts[3][1], '—');
+});
+test('the forecast projects the month from the pace so far and names the daily need', () => {
+  const rows = [prod('2026-11-05', 'А', 100000)];
+  const behind = ask('forecast', {production: rows, goalTons: 1000, from: '2026-11-01', to: '2026-11-10'});
+  const get = (answer, label) => answer.lines.find(line => line[0] === label)[1];
+  assert.equal(get(behind, model.T.pace), '10 т');
+  assert.equal(get(behind, model.T.projection), '300 т (30%)');
+  assert.equal(get(behind, model.T.needPerDay), '45 т');
+  assert.equal(get(behind, model.T.verdict), model.T.offTrack);
+  assert.equal(get(ask('forecast', {production: rows, goalTons: 50, from: '2026-11-01', to: '2026-11-10'}), model.T.verdict), model.T.goalDone);
+  assert.equal(ask('forecast', {production: rows, from: '2026-11-01', to: '2026-11-10'}).empty, model.T.noGoal);
+});
+test('weekday, weakest shift and scrap questions rank what the data shows', () => {
+  const rows = [prod('2026-11-02', 'А', 1000, 0), prod('2026-11-03', 'А', 3000, 300), prod('2026-11-09', 'А', 2000, 20)];
+  assert.deepEqual(ask('weekday', {production: rows, ...range}).rows.map(row => row.name), ['Понеделник', 'Вторник']);
+  assert.deepEqual(ask('worstShifts', {production: rows, ...range}).rows.map(row => row.name), ['02.11.2026 · А', '09.11.2026 · А', '03.11.2026 · А']);
+  assert.deepEqual(ask('highScrap', {production: rows, ...range}).rows.map(row => row.name), ['03.11.2026 · А', '09.11.2026 · А']);
+});
+test('downtime days and repeated reasons need real repetition', () => {
+  const stops = [stop('2026-11-02', 'А', 30, 'Липса на материал'), stop('2026-11-02', 'А', 20, 'Липса на материал'), stop('2026-11-03', 'Б', 90, 'Друго')];
+  assert.deepEqual(ask('downDays', {downtime: stops, ...range}).rows.map(row => row.name), ['03.11.2026', '02.11.2026']);
+  const repeat = ask('downRepeat', {downtime: stops, ...range});
+  assert.equal(repeat.rows.length, 1);
+  assert.deepEqual(repeat.rows[0].facts.map(item => item[1]), ['Липса на материал', '2', '50мин']);
+  assert.equal(ask('downRepeat', {downtime: [stops[0], stops[2]], ...range}).empty, model.T.noRepeat);
+});
+test('a streak counts only the misses at the end of a pair history', () => {
+  const entries = [...repeat(['s1', 's2'], '2026-11-01', [false, true]), ...repeat(['s1', 's2'], '2026-11-05', [false, false, false]), ...repeat(['t1', 't2'], '2026-11-02', [false, true, false])];
+  const result = ask('pairStreak', {pairs: entries, ...range});
+  assert.deepEqual(result.rows.map(row => [row.name, row.facts[0][1]]), [['Демо s1 + Демо s2', '3']]);
+  assert.equal(ask('pairStreak', {pairs: repeat(['u1', 'u2'], '2026-11-02', [false, true]), ...range}).empty, model.T.noStreak);
 });

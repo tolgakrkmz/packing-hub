@@ -1499,12 +1499,18 @@ questions and needs no outside service. Pick a question, a period (last 7, 30, 6
 or 90 days, this month, last month, or chosen dates) and, where it applies, a team,
 then press **Show**. Questions, grouped:
 
+- **Shift briefing:** how the last reported day went (each shift's output, scrap,
+  downtime and pair results against the period average), weakest weekdays, weakest
+  shifts by output and shifts with the highest scrap.
 - **Production:** total output and scrap, output by team, strongest and weakest
-  days, scrap by team, monthly goal progress, automatic or manual packing, and
-  scheduled shifts without an output report.
-- **Line downtime:** total downtime, by reason, by team, and the longest stops.
-- **Pairs and targets:** weakest and strongest pairs or people, success by team,
-  reasons for missed goals, and pairs without a report.
+  days, scrap by team, monthly goal progress, an end-of-month forecast with the daily
+  output still needed, automatic or manual packing, and scheduled shifts without an
+  output report.
+- **Line downtime:** total downtime, by reason, by team, days with the most downtime,
+  repeated reasons per team and the longest stops.
+- **Pairs and targets:** weakest and strongest pairs or people, pairs with
+  consecutive missed goals, success by team, reasons for missed goals, and pairs
+  without a report.
 - **Comparison:** the chosen period against the equally long one before it.
 - **People:** active headcount by team.
 

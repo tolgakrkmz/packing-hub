@@ -75,7 +75,7 @@
         const answer = QuickQuestions.ask(question.id, input);
         result.hidden = false; result.dataset.stale = 'false';
         panel.querySelector('.qq-period').textContent = `Период: ${dayText(range.from)} – ${dayText(range.to)}`;
-        panel.querySelector('.qq-lines').replaceChildren(...(answer.lines || []).flatMap(([label, value]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.textContent = value; dd.translate = false; return [dt, dd]; }));
+        panel.querySelector('.qq-lines').replaceChildren(...(answer.lines || []).flatMap(([label, value]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.textContent = value; return [dt, dd]; }));
         panel.querySelector('.qq-rows').replaceChildren(...(answer.rows || []).map(item => row(item)));
         panel.querySelector('.qq-few-wrap').hidden = !(answer.few && answer.few.length);
         panel.querySelector('.qq-few').replaceChildren(...(answer.few || []).map(item => row(item)));
