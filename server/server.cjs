@@ -432,6 +432,13 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
             ...(current.data.employees.some(p=>p.transfers!==undefined) ? {schemaVersion:4} : {})} : {counts: workforceCounts(current.data.employees,store.personnelDate())};
           return json(response, 200, {data, revision: current.revision});
         }
+        // A shift lead without the Statistics right sees pair results of the own team only, never other teams' people.
+        if (pathname === '/api/quick-questions/team-pairs') {
+          const lead = session.user;
+          if (!canViewModule(lead, 'pair-targets') || lead.taskSupervisor !== true || !['А', 'Б', 'В', 'Г'].includes(lead.taskTeam)) throw problem(403, 'FORBIDDEN');
+          if (request.method !== 'GET') throw problem(405, 'METHOD_REJECTED');
+          return json(response, 200, {team: lead.taskTeam, entries: store.get('pair-targets').data.entries.filter(entry => entry.team === lead.taskTeam)});
+        }
         const statisticsPeriod = pathname.match(/^\/api\/statistics\/period\/(production-log|line-downtime|pair-targets)$/);
         if (statisticsPeriod) {
           if (!canViewModule(session.user, 'statistics')) throw problem(403, 'FORBIDDEN');

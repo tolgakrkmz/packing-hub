@@ -154,22 +154,22 @@ const QuickQuestions = (() => {
       return {rows: rows.slice().sort((a, b) => (Number(b.durationMin) || 0) - (Number(a.durationMin) || 0)).slice(0, 5)
         .map(row => ({name: `${dayText(row.date)} · ${row.shift}`, data: true, facts: [fact(T.minutes, mins(Number(row.durationMin) || 0)), fact(T.reason, String(row.reason || '').trim() || T.noReason)]}))};
     }},
-    {id: 'worstPairs', group: 'gPairs', title: 'qWorstPairs', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'worst', 'pairs')},
-    {id: 'worstPeople', group: 'gPairs', title: 'qWorstPeople', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'worst', 'people')},
-    {id: 'bestPairs', group: 'gPairs', title: 'qBestPairs', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'best', 'pairs')},
-    {id: 'bestPeople', group: 'gPairs', title: 'qBestPeople', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'best', 'people')},
+    {id: 'worstPairs', own: true, group: 'gPairs', title: 'qWorstPairs', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'worst', 'pairs')},
+    {id: 'worstPeople', own: true, group: 'gPairs', title: 'qWorstPeople', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'worst', 'people')},
+    {id: 'bestPairs', own: true, group: 'gPairs', title: 'qBestPairs', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'best', 'pairs')},
+    {id: 'bestPeople', own: true, group: 'gPairs', title: 'qBestPeople', needs: ['pair-targets'], team: true, run: input => pairRank(input, 'best', 'people')},
     {id: 'pairTeams', group: 'gPairs', title: 'qPairTeams', needs: ['pair-targets'], team: false, run(input) {
       const rows = PairTargets.TEAMS.map(team => ({team, ...PairTargetsStatistics.summarize(pairs(input).filter(entry => entry.team === team))})).filter(row => row.reported);
       if (!rows.length) return none;
       return {rows: rows.sort((a, b) => a.successPct - b.successPct).map(row => ({name: row.team, facts: [fact(T.pairsAchieved, `${row.achieved} / ${row.reported} ${T.pairsReports} (${pct(row.successPct)})`), fact(T.tonnageOfTarget, `${pct(row.kgPct)} ${T.ofTarget}`)]}))};
     }},
-    {id: 'pairReasons', group: 'gPairs', title: 'qPairReasons', needs: ['pair-targets'], team: true, run(input) {
+    {id: 'pairReasons', own: true, group: 'gPairs', title: 'qPairReasons', needs: ['pair-targets'], team: true, run(input) {
       const missed = pairs(input).filter(entry => PairTargets.status(entry) === 'missed'); if (!missed.length) return {empty: T.noMissed};
       const known = key => PairTargets.REASONS.some(item => item.key === key) ? key : 'other';
       return {lines: [fact(T.missedGoals, missed.length)], rows: PairTargets.REASONS.map(reason => ({name: reason.label, count: missed.filter(entry => known(entry.result.reasonKey) === reason.key).length}))
         .filter(row => row.count).sort((a, b) => b.count - a.count).map(row => ({name: row.name, facts: [fact(T.count, row.count), fact(T.share, pct(share(row.count, missed.length)))]}))};
     }},
-    {id: 'pairPending', group: 'gPairs', title: 'qPairPending', needs: ['pair-targets'], team: true, run(input) {
+    {id: 'pairPending', own: true, group: 'gPairs', title: 'qPairPending', needs: ['pair-targets'], team: true, run(input) {
       const pending = pairs(input).filter(entry => !entry.cancellation && PairTargets.status(entry) === 'pending'); if (!pending.length) return {empty: T.noData};
       return {lines: [fact(T.pairsOfPending, pending.length)], rows: pending.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
         .map(entry => ({name: entry.members.map(person => person.name).join(' + '), data: true, facts: [fact(T.day, dayText(entry.date)), fact(T.team, entry.team)]}))};
@@ -221,7 +221,7 @@ const QuickQuestions = (() => {
       return {rows: repeated.map(([key, group]) => ({name: key.split('|')[0], reason: key.split('|')[1], minutes: sum(group, 'durationMin'), count: group.length})).sort((a, b) => b.count - a.count || b.minutes - a.minutes).slice(0, 8)
         .map(row => ({name: row.name, data: true, facts: [fact(T.reason, row.reason), fact(T.count, row.count), fact(T.minutes, mins(row.minutes))]}))};
     }},
-    {id: 'pairStreak', group: 'gPairs', title: 'qPairStreak', needs: ['pair-targets'], team: true, run(input) {
+    {id: 'pairStreak', own: true, group: 'gPairs', title: 'qPairStreak', needs: ['pair-targets'], team: true, run(input) {
       const reports = pairs(input).filter(entry => ['achieved', 'missed'].includes(PairTargets.status(entry)));
       if (!reports.length) return none;
       const streaks = [...groupBy(reports, entry => entry.members.map(person => person.id).sort().join('+')).values()].map(group => {

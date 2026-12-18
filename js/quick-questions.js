@@ -1,6 +1,9 @@
 /* Corner robot on every signed-in server screen. Answers are computed in the browser from one authenticated read. */
 (() => {
-  if (typeof HubServer === 'undefined' || !HubServer.can('canViewStatistics')) return;
+  if (typeof HubServer === 'undefined') return;
+  // A shift lead without the Statistics right gets only the people questions, for the own team.
+  const everything = HubServer.can('canViewStatistics'), lead = !everything && HubServer.can('canViewPairs') && HubServer.user.taskSupervisor === true && !!HubServer.user.taskTeam;
+  if (!everything && !lead) return;
   const dependencies = [[() => typeof ShiftSchedule, 'shift-schedule'], [() => typeof PairTargets, 'pair-targets-model'], [() => typeof PairTargetsStatistics, 'pair-targets-statistics-model'], [() => typeof QuickQuestions, 'quick-questions-model']];
   const load = name => new Promise((resolve, reject) => {
     const script = document.createElement('script'); script.src = '/js/' + name + '.js'; script.onload = resolve; script.onerror = reject; document.head.append(script);
@@ -10,7 +13,7 @@
   const loadModels = () => ready ||= (async () => { for (const [type, file] of dependencies) if (type() === 'undefined') await load(file); })().catch(error => { ready = null; throw error; });
   const dayText = value => value.split('-').reverse().join('.');
   // One authenticated read per data kind; personnel counts come from the roster endpoint.
-  const read = async kind => kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : (await HubServer.json('/api/statistics/data/' + kind)).data;
+  const read = async kind => lead ? (await HubServer.json('/api/quick-questions/team-pairs')).entries : kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : (await HubServer.json('/api/statistics/data/' + kind)).data;
   function build() {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'qq-bot'; button.setAttribute('aria-label', 'Бързи въпроси'); button.setAttribute('aria-expanded', 'false'); button.textContent = '🤖';
@@ -38,12 +41,12 @@
       try {
         await loadModels();
         const T = QuickQuestions.T, groups = new Map();
-        for (const question of QuickQuestions.catalog) {
+        for (const question of QuickQuestions.catalog.filter(item => everything || item.own)) {
           if (!groups.has(question.group)) { const group = document.createElement('optgroup'); group.label = T[question.group]; groups.set(question.group, group); }
           groups.get(question.group).append(new Option(T[question.title], question.id));
         }
         form.question.replaceChildren(...groups.values());
-        form.team.replaceChildren(new Option('Всички екипи', ''), ...PairTargets.TEAMS.map(team => new Option(team, team)));
+        form.team.replaceChildren(...(lead ? [new Option(HubServer.user.taskTeam, HubServer.user.taskTeam)] : [new Option('Всички екипи', ''), ...PairTargets.TEAMS.map(team => new Option(team, team))]));
         syncTeam();
       } catch { message.textContent = 'Не могат да се заредят отчетите. Опитайте отново.'; }
     });
@@ -69,7 +72,7 @@
           const data = loaded[index];
           if (kind === 'production-log') { input.production = data.entries; input.goalTons = data.goalTons; }
           else if (kind === 'line-downtime') input.downtime = data.entries;
-          else if (kind === 'pair-targets') input.pairs = PairTargets.validateData(data).entries;
+          else if (kind === 'pair-targets') input.pairs = lead ? data : PairTargets.validateData(data).entries;
           else input.workforce = data;
         });
         const answer = QuickQuestions.ask(question.id, input);

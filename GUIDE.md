@@ -1514,6 +1514,11 @@ then press **Show**. Questions, grouped:
 - **Comparison:** the chosen period against the equally long one before it.
 - **People:** active headcount by team.
 
+**Shift leads.** An account marked as a shift lead (with a team) that can view Pair
+Targets but not Statistics also gets the robot. It offers only the seven pair and
+people questions, and only for the lead's own team: the server returns that team's
+pair results and nothing else, and the Statistics data stays closed to the account.
+
 Every answer is computed in the browser from the same data and the same rules as
 Statistics, changes nothing and sends nothing outside. Pending and cancelled pair
 plans are not reports. Pairs or people with fewer than three reports are listed
