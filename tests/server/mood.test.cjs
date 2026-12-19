@@ -25,16 +25,15 @@ test('the shift mood question is anonymous, answered once and summarized only fo
   await call('demo-packer-2', '/api/mood', 'POST', {score: 4});
   await call('demo-packer-3', '/api/mood', 'POST', {skip: true});
   assert.equal((await call('demo-packer-4', '/api/mood/summary')).status, 403);
-  let summary = (await call('demo-manager', '/api/mood/summary')).body;
-  assert.deepEqual(summary.shifts, [{date: '2026-11-02', shiftCode: 1, answers: 3, scored: 2, scores: null}]);
+  // The running shift stays out of the summary, so polling it cannot reveal each new answer.
+  assert.deepEqual((await call('demo-manager', '/api/mood/summary')).body.shifts, []);
   await call('demo-packer-4', '/api/mood', 'POST', {score: 3});
-  summary = (await call('demo-manager', '/api/mood/summary')).body;
-  assert.deepEqual(summary.shifts[0].scores, [0, 0, 1, 1, 1]);
+  clock = new Date(2026, 10, 2, 15, 0).getTime();
+  assert.deepEqual((await call('demo-manager', '/api/mood/summary')).body.shifts, [{date: '2026-11-02', shiftCode: 1, answers: 4, scored: 3, scores: [0, 0, 1, 1, 1]}]);
   // Who answered and what was answered cannot be joined: no table holds both.
   const columns = table => hub.store.db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all().map(row => row.name);
   assert.deepEqual(columns('mood_answers'), ['user_id', 'date', 'shift_code']);
   assert.ok(!columns('mood_counts').includes('user_id'));
   // The next shift asks again and shows the finished shift's average only.
-  clock = new Date(2026, 10, 2, 15, 0).getTime();
   assert.deepEqual((await call('demo-packer-1', '/api/mood')).body, {date: '2026-11-02', shiftCode: 2, answered: false, previous: {count: 3, average: 4}});
 });

@@ -28,11 +28,12 @@ function createMood(store, {now = Date.now} = {}) {
     });
     return status(user);
   }
-  // Statistics readers see per-shift totals: how many answered and skipped, and the score split only from MIN_ANSWERS scores.
+  // Statistics readers see per-shift totals of finished shifts only (a running shift would reveal each new answer by polling):
+  // how many answered and skipped, and the score split only from MIN_ANSWERS scores.
   function summary(user) {
     if (!can(user, 'canViewStatistics')) throw problem(403, 'FORBIDDEN');
-    const shifts = new Map(), key = row => row.date + '/' + row.shift_code;
-    for (const row of db.prepare('SELECT date,shift_code,count(*) AS answers FROM mood_answers GROUP BY date,shift_code').all()) shifts.set(key(row), {date: row.date, shiftCode: row.shift_code, answers: row.answers, scored: 0, scores: [0, 0, 0, 0, 0]});
+    const shifts = new Map(), key = row => row.date + '/' + row.shift_code, current = shift();
+    for (const row of db.prepare('SELECT date,shift_code,count(*) AS answers FROM mood_answers WHERE date<? OR date=? AND shift_code<? GROUP BY date,shift_code').all(current.date, current.date, current.shiftCode)) shifts.set(key(row), {date: row.date, shiftCode: row.shift_code, answers: row.answers, scored: 0, scores: [0, 0, 0, 0, 0]});
     for (const row of db.prepare('SELECT date,shift_code,score,count FROM mood_counts').all()) { const found = shifts.get(key(row)); if (found) { found.scored += row.count; found.scores[row.score - 1] = row.count; } }
     for (const found of shifts.values()) if (found.scored < MIN_ANSWERS) found.scores = null;
     return {minAnswers: MIN_ANSWERS, shifts: [...shifts.values()].sort((a, b) => a.date.localeCompare(b.date) || a.shiftCode - b.shiftCode)};
