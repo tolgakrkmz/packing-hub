@@ -1,9 +1,10 @@
-/* Corner robot on every signed-in server screen. Answers are computed in the browser from one authenticated read. */
+/* Quick questions behind the corner robot (js/robot.js). Answers are computed in the browser from one authenticated read. */
 (() => {
   if (typeof HubServer === 'undefined') return;
   // A shift lead without the Statistics right gets only the people questions, for the own team.
   const everything = HubServer.can('canViewStatistics'), lead = !everything && HubServer.can('canViewPairs') && HubServer.user.taskSupervisor === true && !!HubServer.user.taskTeam;
-  if (!everything && !lead) return;
+  if (!everything && !lead || typeof HubRobot === 'undefined' || !HubRobot) return;
+  HubRobot.questions = true;
   const dependencies = [[() => typeof ShiftSchedule, 'shift-schedule'], [() => typeof PairTargets, 'pair-targets-model'], [() => typeof PairTargetsStatistics, 'pair-targets-statistics-model'], [() => typeof QuickQuestions, 'quick-questions-model']];
   const load = name => new Promise((resolve, reject) => {
     const script = document.createElement('script'); script.src = '/js/' + name + '.js'; script.onload = resolve; script.onerror = reject; document.head.append(script);
@@ -13,10 +14,11 @@
   const loadModels = () => ready ||= (async () => { for (const [type, file] of dependencies) if (type() === 'undefined') await load(file); })().catch(error => { ready = null; throw error; });
   const dayText = value => value.split('-').reverse().join('.');
   // One authenticated read per data kind; personnel counts come from the roster endpoint.
-  const read = async kind => lead ? (await HubServer.json('/api/quick-questions/team-pairs')).entries : kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : (await HubServer.json('/api/statistics/data/' + kind)).data;
+  const read = async kind => lead ? (await HubServer.json('/api/quick-questions/team-pairs')).entries : kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : kind === 'mood' ? (await HubServer.json('/api/mood/summary')).shifts : (await HubServer.json('/api/statistics/data/' + kind)).data;
   function build() {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'qq-bot'; button.setAttribute('aria-label', 'Бързи въпроси'); button.setAttribute('aria-expanded', 'false'); button.textContent = '🤖';
+    // The robot button itself comes from js/robot.js.
+    const button = HubRobot.button;
+    button.setAttribute('aria-label', 'Бързи въпроси');
     panel = document.createElement('section'); panel.className = 'qq-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Бързи въпроси');
     panel.innerHTML = `<h2>Бързи въпроси</h2>
 <form class="qq-form">
@@ -28,7 +30,7 @@
 <button type="submit">Покажи</button></form>
 <p class="qq-message" role="status" aria-live="polite"></p>
 <div class="qq-result" hidden><p class="qq-period"></p><dl class="qq-lines"></dl><ol class="qq-rows"></ol><div class="qq-few-wrap" hidden><h3>Малко данни</h3><p>Под 3 отчета — недостатъчно за класиране.</p><ul class="qq-few"></ul></div></div>`;
-    document.body.append(button, panel);
+    document.body.append(panel);
     const form = panel.querySelector('form'), message = panel.querySelector('.qq-message'), result = panel.querySelector('.qq-result');
     const current = () => QuickQuestions.catalog.find(question => question.id === form.question.value);
     const syncTeam = () => { form.querySelector('.qq-team').hidden = !current().team; };
@@ -73,6 +75,7 @@
           if (kind === 'production-log') { input.production = data.entries; input.goalTons = data.goalTons; }
           else if (kind === 'line-downtime') input.downtime = data.entries;
           else if (kind === 'pair-targets') input.pairs = lead ? data : PairTargets.validateData(data).entries;
+          else if (kind === 'mood') input.mood = data;
           else input.workforce = data;
         });
         const answer = QuickQuestions.ask(question.id, input);
