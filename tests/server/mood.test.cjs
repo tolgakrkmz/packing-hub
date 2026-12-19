@@ -38,16 +38,18 @@ test('Paketko asks a shift lead once per own shift, counts at closeout and repor
   assert.deepEqual(await closeout(), {state: 'missing'});
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 6})).status, 400);
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {skip: true})).status, 400);
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: 'x'.repeat(501)})).status, 400);
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: 7})).status, 400);
   clock = morning.interval.end - 1800000;
   assert.equal((await call('demo-lead-a', '/api/mood')).body.closing, true);
-  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2})).body.answered, true);
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: '  Fictional note: the line was slow.  '})).body.answered, true);
   // The first answer of the shift is kept.
   await call('demo-lead-a', '/api/mood', 'POST', {score: 5});
   assert.deepEqual(await closeout(), {state: 'answered', score: 2});
   assert.equal((await call('demo-packer', '/api/mood/month?month=2026-12')).status, 403);
   assert.equal((await call('demo-manager', '/api/mood/month?month=2026-13')).status, 400);
   const month = (await call('demo-manager', '/api/mood/month?month=2026-12')).body;
-  assert.deepEqual(month.entries, [{date: morning.date, shiftCode: 1, team: 'А', score: 2, name: 'demo-lead-a'}]);
+  assert.deepEqual(month.entries, [{date: morning.date, shiftCode: 1, team: 'А', score: 2, note: 'Fictional note: the line was slow.', name: 'demo-lead-a'}]);
   const teamA = month.teams.find(row => row.team === 'А');
   assert.equal(teamA.answered, 1); assert.equal(teamA.average, 2); assert.equal(teamA.low, 1);
   assert.ok(teamA.expected >= 1, 'started shifts of the month are expected');
@@ -58,4 +60,15 @@ test('Paketko asks a shift lead once per own shift, counts at closeout and repor
   // A deleted lead's answers are deleted with the account.
   hub.auth.remove((await hub.auth.login('demo-lead-a', password)).user.id, admin);
   assert.deepEqual((await call('demo-manager', '/api/mood/month?month=2026-12')).body.entries, []);
+});
+
+test('a database from before the comment gets the note column and keeps its answers', () => {
+  const {DatabaseSync} = require('node:sqlite');
+  const {createMood} = require('../../server/mood.cjs');
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE shift_moods(user_id INTEGER NOT NULL, date TEXT NOT NULL, team TEXT NOT NULL, shift_code INTEGER NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id,date,team,shift_code))');
+  db.prepare('INSERT INTO shift_moods VALUES(1,?,?,1,4,0)').run('2026-12-01', 'А');
+  createMood({db, productionAccess: {interval: () => null}});
+  assert.ok(db.prepare('PRAGMA table_info(shift_moods)').all().some(column => column.name === 'note'));
+  assert.deepEqual({...db.prepare('SELECT score, note FROM shift_moods').get()}, {score: 4, note: null});
 });

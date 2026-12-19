@@ -19,8 +19,11 @@
 .robot-mood-face{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;min-height:44px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}
 .robot-mood-face svg{width:40px;height:40px}.robot-mood-face circle:first-child{stroke-width:2.5}.robot-mood-face path{fill:none;stroke-width:2.5;stroke-linecap:round}
 .robot-mood-face:hover,.robot-mood-face:focus-visible{border-color:var(--border);background:var(--panel-2);color:var(--text)}
+.robot-mood-face[aria-pressed="true"]{border-color:var(--c);background:var(--panel-2);color:var(--text);font-weight:700}
+.robot-mood-send{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--teal);color:#06231f;font:inherit;font-weight:700;cursor:pointer}.robot-mood-send:disabled{opacity:.45;cursor:not-allowed}.robot-mood-send[hidden]{display:none}
 .robot-mood-face[data-score="1"]{--c:var(--red);--d:var(--coral-dark)}.robot-mood-face[data-score="2"]{--c:var(--coral);--d:var(--coral-dark)}.robot-mood-face[data-score="3"]{--c:var(--text-muted);--d:var(--panel-2)}.robot-mood-face[data-score="4"]{--c:var(--teal);--d:var(--teal-dark)}.robot-mood-face[data-score="5"]{--c:var(--amber);--d:var(--amber-dark)}
 .robot-mood-face circle:first-child{fill:var(--d);stroke:var(--c)}.robot-mood-face circle{fill:var(--c)}.robot-mood-face path{stroke:var(--c)}
+.robot-mood-text{box-sizing:border-box;width:100%;margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-size:13px;resize:vertical}.robot-mood-text[hidden]{display:none}
 .robot-mood-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
 .robot-mood-later{background:none;border:0;padding:8px 0;min-height:44px;color:var(--teal);font:inherit;font-size:13px;cursor:pointer}.robot-mood-later:hover{text-decoration:underline}
 @media(max-width:640px){.robot-mood{right:10px;left:10px;width:auto;bottom:84px}}
