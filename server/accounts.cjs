@@ -119,7 +119,7 @@ function accounts(store) {
       if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='user_avatars'").get()) db.prepare('DELETE FROM user_avatars WHERE user_id=?').run(id);
       if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='new_year_seen'").get()) db.prepare('DELETE FROM new_year_seen WHERE user_id=?').run(id);
       // Paketko's answers are per shift, so they stay personal even without a user id; they go with the account.
-      if (db.prepare("SELECT 1 FROM sqlite_schema WHERE name='shift_moods'").get()) db.prepare('DELETE FROM shift_moods WHERE user_id=?').run(id);
+      for (const name of ['shift_moods', 'shift_mood_ends']) if (db.prepare('SELECT 1 FROM sqlite_schema WHERE name=?').get(name)) db.prepare(`DELETE FROM ${name} WHERE user_id=?`).run(id);
       revokePush('user_id', id);
       db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
       store.audit(actor, 'account-delete', 'accounts');

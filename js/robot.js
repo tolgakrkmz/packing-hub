@@ -1,7 +1,7 @@
 /* Paketko, the corner robot of every signed-in server screen: the box from the logo with a face.
-   It asks each shift lead "How do you feel today?" for their own shift; the answer is confidential, seen by management in
-   Statistics (server/mood.cjs). Until answered it comes back on every screen after "Later" in the last hour, and the shift
-   closeout counts it. Quick questions (js/quick-questions.js) reuse the same button for people with that right. */
+   It asks each shift lead "How do you feel today?" for their own shift and, in the last hour, "How did the shift go?"; the
+   answers are confidential, seen by management in Statistics (server/mood.cjs). Until answered it comes back on every screen
+   after "Later" in the last hour, and the shift closeout counts the question of the moment. Quick questions (js/quick-questions.js) reuse the same button for people with that right. */
 const HubRobot = (() => {
   if (typeof HubServer === 'undefined') return null;
   const ns = 'http://www.w3.org/2000/svg', lead = HubServer.user.taskSupervisor === true && !!HubServer.user.taskTeam;
@@ -32,22 +32,26 @@ const HubRobot = (() => {
     choice.append(svg, text); facesBox.append(choice);
   }
   let state = null, closing = 0;
+  // The first question is asked before the last hour of the shift, the second inside it.
+  const phase = () => state.closing ? 'end' : 'start', done = () => phase() === 'end' ? state.endAnswered : state.answered;
   const questions = () => HubRobot && HubRobot.questions === true;
   const show = open => { clearTimeout(closing); panel.hidden = !open; if (!questions()) button.setAttribute('aria-expanded', String(open)); };
   // "Later" is remembered per shift in this browser; the last hour of the shift asks again anyway.
-  const laterKey = () => 'hub-mood-later/' + state.scope.date + '/' + state.scope.team + '/' + state.scope.shiftCode;
+  const laterKey = () => 'hub-mood-later/' + state.scope.date + '/' + state.scope.team + '/' + state.scope.shiftCode + '/' + phase();
   const later = () => { try { return localStorage.getItem(laterKey()) === '1'; } catch { return false; } };
   function render(message = '') {
     const scope = state.scope;
     $('.robot-mood-shift').textContent = scope ? shiftName[scope.shiftCode] + ' · Екип ' + scope.team : '';
-    $('h2').textContent = !scope ? 'Сега нямаш смяна.' : state.answered ? 'Благодаря! Приятна смяна.' : greeting[scope.shiftCode] + ' Как се чувстваш днес?';
-    facesBox.hidden = $('.robot-mood-text').hidden = $('.robot-mood-note').hidden = $('.robot-mood-later').hidden = $('.robot-mood-send').hidden = !scope || state.answered;
+    const answered = !!scope && done();
+    $('h2').textContent = !scope ? 'Сега нямаш смяна.' : answered ? 'Благодаря! Приятна смяна.' : phase() === 'end' ? 'Как мина смяната?' : greeting[scope.shiftCode] + ' Как се чувстваш днес?';
+    facesBox.hidden = $('.robot-mood-text').hidden = $('.robot-mood-note').hidden = $('.robot-mood-later').hidden = $('.robot-mood-send').hidden = !scope || answered;
+    facesBox.querySelectorAll('.robot-mood-face').forEach(face => face.setAttribute('aria-pressed', 'false')); $('.robot-mood-text').value = ''; $('.robot-mood-send').disabled = true;
     $('.robot-mood-status').textContent = message;
   }
   async function send(score) {
     panel.querySelectorAll('button').forEach(item => { item.disabled = true; });
     try {
-      state = await HubServer.send('/api/mood', 'POST', {score, note: $('.robot-mood-text').value}); render();
+      state = await HubServer.send('/api/mood', 'POST', {score, note: $('.robot-mood-text').value, phase: phase()}); render();
       if (score >= 4) { button.classList.add('robot-cheer'); setTimeout(() => button.classList.remove('robot-cheer'), 4000); }
       document.dispatchEvent(new CustomEvent('hub-mood-answered'));
       closing = setTimeout(() => show(false), 3500);
@@ -82,7 +86,7 @@ const HubRobot = (() => {
     if (!lead) return;
     try { state = await HubServer.json('/api/mood'); } catch { return; }
     // Another dialog (new year, team ratings) goes first; the question waits for the next screen.
-    if (state.scope && !state.answered && (!later() || state.closing) && !document.querySelector('dialog[open]')) { render(); show(true); }
+    if (state.scope && !done() && (!later() || state.closing) && !document.querySelector('dialog[open]')) { render(); show(true); }
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   return {button, ask, questions: false};

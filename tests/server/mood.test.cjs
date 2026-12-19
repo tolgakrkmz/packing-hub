@@ -28,30 +28,39 @@ test('Paketko asks a shift lead once per own shift, counts at closeout and repor
   assert.equal((await call('demo-packer', '/api/mood')).status, 403);
   assert.equal((await call('demo-manager', '/api/mood', 'POST', {score: 5})).status, 403);
   const scope = {date: morning.date, team: 'А', shiftCode: 1};
-  assert.deepEqual((await call('demo-lead-a', '/api/mood')).body, {scope, answered: false, closing: false});
+  assert.deepEqual((await call('demo-lead-a', '/api/mood')).body, {scope, answered: false, endAnswered: false, closing: false});
   // A lead whose team is not working has no shift to answer for.
   if (!shiftSchedule.shiftInterval('Б', morning.date) || shiftSchedule.shiftInterval('Б', morning.date).code !== 1) {
     assert.equal((await call('demo-lead-b', '/api/mood')).body.scope, null);
     assert.equal((await call('demo-lead-b', '/api/mood', 'POST', {score: 3})).status, 409);
   }
   const closeout = async () => (await call('demo-lead-a', '/api/shift-closeout')).body.mood;
-  assert.deepEqual(await closeout(), {state: 'missing'});
+  assert.deepEqual(await closeout(), {state: 'missing', phase: 'start'});
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 6})).status, 400);
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {skip: true})).status, 400);
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: 'x'.repeat(501)})).status, 400);
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: 7})).status, 400);
-  clock = morning.interval.end - 1800000;
-  assert.equal((await call('demo-lead-a', '/api/mood')).body.closing, true);
+  // "How did the shift go?" is refused before the last hour and stays separate from the first answer.
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 4, phase: 'end'})).status, 409);
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 4, phase: 'later'})).status, 400);
   assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 2, note: '  Fictional note: the line was slow.  '})).body.answered, true);
   // The first answer of the shift is kept.
   await call('demo-lead-a', '/api/mood', 'POST', {score: 5});
-  assert.deepEqual(await closeout(), {state: 'answered', score: 2});
+  assert.deepEqual(await closeout(), {state: 'answered', score: 2, phase: 'start'});
+  // In the last hour the closeout asks the second question instead.
+  clock = morning.interval.end - 1800000;
+  assert.deepEqual((await call('demo-lead-a', '/api/mood')).body, {scope, answered: true, endAnswered: false, closing: true});
+  assert.deepEqual(await closeout(), {state: 'missing', phase: 'end'});
+  assert.equal((await call('demo-lead-a', '/api/mood', 'POST', {score: 4, phase: 'end', note: 'Fictional note: it got better.'})).body.endAnswered, true);
+  await call('demo-lead-a', '/api/mood', 'POST', {score: 1, phase: 'end'});
+  assert.deepEqual(await closeout(), {state: 'answered', score: 4, phase: 'end'});
   assert.equal((await call('demo-packer', '/api/mood/month?month=2026-12')).status, 403);
   assert.equal((await call('demo-manager', '/api/mood/month?month=2026-13')).status, 400);
   const month = (await call('demo-manager', '/api/mood/month?month=2026-12')).body;
-  assert.deepEqual(month.entries, [{date: morning.date, shiftCode: 1, team: 'А', score: 2, note: 'Fictional note: the line was slow.', name: 'demo-lead-a'}]);
+  assert.deepEqual(month.entries, [{date: morning.date, shiftCode: 1, team: 'А', score: 2, note: 'Fictional note: the line was slow.', endScore: 4, endNote: 'Fictional note: it got better.', name: 'demo-lead-a'}]);
   const teamA = month.teams.find(row => row.team === 'А');
   assert.equal(teamA.answered, 1); assert.equal(teamA.average, 2); assert.equal(teamA.low, 1);
+  assert.equal(teamA.endAnswered, 1); assert.equal(teamA.endAverage, 4); assert.equal(teamA.endLow, 0);
   assert.ok(teamA.expected >= 1, 'started shifts of the month are expected');
   // Two hours after the end the question closes; the next shift asks again.
   clock = morning.interval.end + 3 * 3600000;
