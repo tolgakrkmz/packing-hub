@@ -14,7 +14,7 @@
   const loadModels = () => ready ||= (async () => { for (const [type, file] of dependencies) if (type() === 'undefined') await load(file); })().catch(error => { ready = null; throw error; });
   const dayText = value => value.split('-').reverse().join('.');
   // One authenticated read per data kind; personnel counts come from the roster endpoint.
-  const read = async kind => lead ? (await HubServer.json('/api/quick-questions/team-pairs')).entries : kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : kind === 'mood' ? (await HubServer.json('/api/mood/summary')).shifts : (await HubServer.json('/api/statistics/data/' + kind)).data;
+  const read = async kind => lead ? (await HubServer.json('/api/quick-questions/team-pairs')).entries : kind === 'workforce' ? (await HubServer.json('/api/statistics/workforce')).data.counts : kind === 'mood' ? (await HubServer.json('/api/mood/summary')).days : (await HubServer.json('/api/statistics/data/' + kind)).data;
   function build() {
     // The robot button itself comes from js/robot.js.
     const button = HubRobot.button;

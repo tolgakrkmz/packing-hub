@@ -1,9 +1,9 @@
 /* Paketko, the corner robot of every signed-in server screen: the box from the logo with a face.
-   At the first screen of a shift it asks once "How do you feel today?"; the answer is anonymous (server/mood.cjs).
+   At the first screen of a shift it asks shift leads once "How do you feel today?"; the answer is anonymous (server/mood.cjs).
    Quick questions (js/quick-questions.js) reuse the same button for people with that right. */
 const HubRobot = (() => {
   if (typeof HubServer === 'undefined') return null;
-  const ns = 'http://www.w3.org/2000/svg';
+  const ns = 'http://www.w3.org/2000/svg', lead = HubServer.user.taskSupervisor === true;
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'qq-bot'; button.setAttribute('aria-label', 'Пакетко'); button.setAttribute('aria-expanded', 'false');
   button.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><line x1="32" y1="18" x2="32" y2="6" stroke="#8a8d93" stroke-width="1.6"/><circle cx="32" cy="5" r="2.6" fill="#f5a623"/>
@@ -36,8 +36,7 @@ const HubRobot = (() => {
     $('.robot-mood-shift').textContent = 'Начало на смяната';
     $('h2').textContent = state.answered ? 'Благодаря! Приятна смяна.' : greeting[state.shiftCode] + ' Как се чувстваш днес?';
     facesBox.hidden = $('.robot-mood-note').hidden = $('.robot-mood-skip').hidden = state.answered;
-    // shortcut: only the previous shift's average is shown; a trend view can come later in Statistics.
-    $('.robot-mood-previous').textContent = state.previous ? 'Предишната смяна: ' + state.previous.average.toLocaleString('bg-BG') + ' / 5' : '';
+    $('.robot-mood-previous').textContent = state.week ? 'Последните 7 дни: ' + state.week.average.toLocaleString('bg-BG') + ' / 5' : '';
     $('.robot-mood-status').textContent = message;
   }
   async function send(body) {
@@ -57,8 +56,11 @@ const HubRobot = (() => {
     if (!panel.hidden) { show(false); event.stopImmediatePropagation(); return; }
     if (!questions() && state) { render(); show(true); }
   });
+  // The robot shows for shift leads (the mood question) and for people with quick questions; for anyone else it would do nothing.
   async function start() {
+    if (!lead && !questions()) return;
     document.body.append(button, panel);
+    if (!lead) return;
     try { state = await HubServer.json('/api/mood'); } catch { return; }
     // Another dialog (new year, team ratings) goes first; the question waits for the next screen.
     if (!state.answered && !document.querySelector('dialog[open]')) { render(); show(true); }
