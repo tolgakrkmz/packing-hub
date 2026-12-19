@@ -2290,6 +2290,8 @@ Object.assign(HUB_EN_MESSAGES, {
   "Как се чувстват началник смените": "How the shift leads feel", "Отговорът на всеки началник за неговата смяна. Началниците знаят, че отговорът е поверителен и се вижда от ръководството.": "Each shift lead's answer for their own shift. The leads know the answer is confidential and seen by management.",
   "Отговорени смени:": "Answered shifts:", "Ниски (Зле, Уморен):": "Low (Bad, Tired):", "Началник": "Shift lead", "Настроение": "Mood", "Още няма отговори за този месец.": "No answers for this month yet.",
   "По екипи": "By team", "Средно настроение, отговорени смени от започналите по график и ниски отговори.": "Average mood, answered shifts of the scheduled ones that have started, and low answers.", "Всички отговори": "All answers",
+  "Как мина смяната?": "How did the shift go?", "В края:": "At the end:", "По-добре": "Better", "По-зле": "Worse", "Без промяна": "No change", "Начало:": "Start:", "Край:": "End:",
+  "Средно настроение в началото и в края на смяната, отговорени смени от започналите по график и ниски отговори.": "Average mood at the start and at the end of the shift, answered shifts of the scheduled ones that have started, and low answers.",
   "По желание: искаш ли да добавиш нещо?": "Optional: anything you want to add?", "Коментар по желание": "Optional comment",
   "Кой е най-слаб": "Weakest", "Хора в двойки": "People in pairs",
   "Последните 7 дни": "Last 7 days", "Последните 30 дни": "Last 30 days", "Последните 60 дни": "Last 60 days", "Последните 90 дни": "Last 90 days",

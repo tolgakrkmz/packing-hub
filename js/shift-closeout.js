@@ -32,7 +32,7 @@
     status.dataset.state=value.production?.state||'unavailable';
     // Paketko's question: the lead's own current shift only (server/mood.cjs).
     $('closeoutMood').hidden=!value.mood;
-    if(value.mood){const mood=$('closeoutMoodStatus');mood.textContent=value.mood.state==='answered'?'Отговорено':'Липсва';mood.dataset.state=value.mood.state==='answered'?'entered':'missing';$('closeoutMoodAsk').hidden=value.mood.state==='answered';}
+    if(value.mood){$('closeoutMoodTitle').textContent=value.mood.phase==='end'?'Как мина смяната?':'Как се чувстваш?';const mood=$('closeoutMoodStatus');mood.textContent=value.mood.state==='answered'?'Отговорено':'Липсва';mood.dataset.state=value.mood.state==='answered'?'entered':'missing';$('closeoutMoodAsk').hidden=value.mood.state==='answered';}
     const productionLink=$('closeoutProductionLink');productionLink.hidden=!value.canReportProduction||!value.interval;
     link(productionLink,'/production-log',value.scope);
     productionLink.textContent=value.productionAccess?.adminException?'Въведи с административна причина':'Въведи тонаж';
