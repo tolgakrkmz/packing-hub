@@ -55,4 +55,7 @@ test('Paketko asks a shift lead once per own shift, counts at closeout and repor
   clock = morning.interval.end + 3 * 3600000;
   const next = (await call('demo-lead-a', '/api/mood')).body;
   assert.ok(next.scope === null || next.scope.date !== morning.date || next.scope.shiftCode !== 1);
+  // A deleted lead's answers are deleted with the account.
+  hub.auth.remove((await hub.auth.login('demo-lead-a', password)).user.id, admin);
+  assert.deepEqual((await call('demo-manager', '/api/mood/month?month=2026-12')).body.entries, []);
 });
