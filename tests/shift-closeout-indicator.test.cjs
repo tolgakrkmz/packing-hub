@@ -7,6 +7,12 @@ test('indicator counts mandatory production once plus pending pairs',()=>{
   assert.deepEqual(present(snapshot({production:{state:'entered'},pairs:{pending:0}})),{state:'complete',text:'Всичко е отчетено'});
   assert.equal(present(snapshot({pairs:{pending:0}})).text,'1 липса');
 });
+test('an unanswered Paketko question is one more obligation of the shift',()=>{
+  const done={production:{state:'entered'},pairs:{pending:0}};
+  assert.deepEqual(present(snapshot({...done,mood:{state:'missing'}})),{state:'missing',text:'1 липса'});
+  assert.equal(present(snapshot({...done,mood:{state:'answered',score:4}})).state,'complete');
+  assert.equal(present(snapshot({...done,mood:null})).state,'complete');
+});
 test('hidden, invalid or unavailable status cannot become a successful check',()=>{
   for(const value of [null,{},snapshot({availability:{production:false,pairs:true},production:null,pairs:{pending:0}}),snapshot({pairs:null}),snapshot({pairs:{pending:-1}}),snapshot({pairs:{pending:NaN}}),snapshot({interval:null}),snapshot({production:{state:'bad'}})])assert.equal(present(value).state,'neutral');
   assert.deepEqual(present(snapshot({availability:{production:false,pairs:true},production:null})),{state:'neutral',text:'Няма пълен достъп'});

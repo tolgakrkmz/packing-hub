@@ -30,6 +30,9 @@
     $('closeoutPhase').textContent={upcoming:'Предстояща смяна',working:'В ход',ended:'Приключила смяна',overdue:'Очакват се отчети след смяната',rest:'Почивка по график'}[value.phase];
     const status=$('closeoutProductionStatus');status.textContent=value.production?{missing:'Липсва',entered:'Въведен','not-applicable':'Не е приложимо'}[value.production.state]:'Нямате достъп';
     status.dataset.state=value.production?.state||'unavailable';
+    // Paketko's question: the lead's own current shift only (server/mood.cjs).
+    $('closeoutMood').hidden=!value.mood;
+    if(value.mood){const mood=$('closeoutMoodStatus');mood.textContent=value.mood.state==='answered'?'Отговорено':'Липсва';mood.dataset.state=value.mood.state==='answered'?'entered':'missing';$('closeoutMoodAsk').hidden=value.mood.state==='answered';}
     const productionLink=$('closeoutProductionLink');productionLink.hidden=!value.canReportProduction||!value.interval;
     link(productionLink,'/production-log',value.scope);
     productionLink.textContent=value.productionAccess?.adminException?'Въведи с административна причина':'Въведи тонаж';
@@ -69,6 +72,8 @@
   $('closeoutShift').addEventListener('change',()=>{selected.set('shiftCode',$('closeoutShift').value);if(HubServer.user.role==='admin')selected.delete('team');refresh();});
   $('closeoutCurrent').addEventListener('click',()=>{invalid=false;selected=new URLSearchParams();refresh();});
   $('closeoutRefresh').addEventListener('click',refresh);
+  $('closeoutMoodAsk').addEventListener('click',()=>{if(typeof HubRobot!=='undefined'&&HubRobot)HubRobot.ask();});
+  document.addEventListener('hub-mood-answered',refresh);
   for(const module of ['production-log','pair-targets','accounts','production-access'])HubServer.watch(module,refresh);
   setInterval(()=>{if(!document.hidden)refresh();},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});

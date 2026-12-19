@@ -16,6 +16,7 @@ const {createAppearance} = require('./appearance.cjs');
 const {createWall} = require('./wall.cjs');
 const {createDeletedLabels} = require('./deleted-labels.cjs');
 const {createTeamRatings} = require('./team-ratings.cjs');
+const {createMood} = require('./mood.cjs');
 const {createNewYear} = require('./new-year.cjs');
 const {createStatisticsReads} = require('./statistics.cjs');
 const {createStaticAssets} = require('./static-assets.cjs');
@@ -40,6 +41,7 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
   const wall = createWall(store, {...(taskNow ? {now: taskNow} : {}), photos: taskPhotos});
   const teamRatings = createTeamRatings(store, productionNow ? {now: productionNow} : {});
   const newYear = createNewYear(store);
+  const mood = createMood(store, productionNow ? {now: productionNow} : {});
   const statistics = createStatisticsReads(store);
   const closeout = createShiftCloseout(store, taskNow ? {now:taskNow} : {});
   tasks.maintain();
@@ -72,7 +74,7 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
   });
   const staticAssets = createStaticAssets(assets,{transformHTML:(name,html) => {
     const content = pageLinks(html).replace('</head>', '<link rel="stylesheet" href="/css/loading.css">\n<link rel="stylesheet" href="/css/season-effects.css">\n<script src="/js/seasons.js"></script>\n<script src="/js/loading-screen.js"></script>\n<script src="/js/season-effects.js"></script>\n</head>');
-    return ['/login.html', '/account-password.html', '/farewell.html'].includes(name) ? content : content.replace('<head>', '<head>\n<script src="/server-session.js"></script>\n<script src="/js/notification-model.js"></script>\n<script src="/js/permission-model.js"></script>\n<script src="/js/server-connection.js"></script>\n<script src="/js/server-shell.js"></script>\n<script src="/js/shift-closeout-indicator.js"></script>\n<script src="/js/notification-target.js"></script>\n<script src="/js/notification-prompt.js"></script>\n<script src="/js/notifications.js"></script>\n<link rel="stylesheet" href="/css/notifications.css">\n<script src="/js/new-year.js"></script>\n<link rel="stylesheet" href="/css/new-year.css">\n<script src="/js/quick-questions.js"></script>\n<link rel="stylesheet" href="/css/quick-questions.css">\n<link rel="stylesheet" href="/css/server.css">');
+    return ['/login.html', '/account-password.html', '/farewell.html'].includes(name) ? content : content.replace('<head>', '<head>\n<script src="/server-session.js"></script>\n<script src="/js/notification-model.js"></script>\n<script src="/js/permission-model.js"></script>\n<script src="/js/server-connection.js"></script>\n<script src="/js/server-shell.js"></script>\n<script src="/js/shift-closeout-indicator.js"></script>\n<script src="/js/notification-target.js"></script>\n<script src="/js/notification-prompt.js"></script>\n<script src="/js/notifications.js"></script>\n<link rel="stylesheet" href="/css/notifications.css">\n<script src="/js/new-year.js"></script>\n<link rel="stylesheet" href="/css/new-year.css">\n<script src="/js/robot.js"></script>\n<script src="/js/quick-questions.js"></script>\n<link rel="stylesheet" href="/css/quick-questions.css">\n<link rel="stylesheet" href="/css/server.css">');
   }});
   const {version} = staticAssets;
   const cookieName = origin.protocol === 'https:' ? '__Host-hub-session' : 'hub-local-session';
@@ -223,7 +225,8 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
         if (pathname === '/api/shift-closeout') {
           const user = authorized('canViewShiftCloseout');
           if (request.method !== 'GET') throw problem(405,'METHOD_REJECTED');
-          return json(response,200,closeout.read(url.searchParams,user));
+          const value = closeout.read(url.searchParams,user);
+          return json(response,200,{...value, mood: value.scope ? mood.closeoutState(value.scope,user) : null});
         }
         if (pathname === '/api/appearance' && request.method === 'PUT') return json(response, 200, appearance.set(await jsonBody(request, 1024), currentUser()));
         if (pathname === '/api/admin/activity') {
@@ -341,6 +344,15 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
           if (request.method !== 'POST') throw problem(405, 'METHOD_REJECTED');
           const input = await jsonBody(request);
           return json(response, 200, pathname.endsWith('/prompt') ? teamRatings.prompt(input, currentUser()) : teamRatings.rate(input, currentUser()));
+        }
+        if (pathname === '/api/mood/month') {
+          if (request.method !== 'GET') throw problem(405, 'METHOD_REJECTED');
+          return json(response, 200, mood.month(url.searchParams.get('month'), currentUser()));
+        }
+        if (pathname === '/api/mood') {
+          if (request.method === 'GET') return json(response, 200, mood.status(currentUser()));
+          if (request.method === 'POST') return json(response, 200, mood.answer(await jsonBody(request), currentUser()));
+          throw problem(405, 'METHOD_REJECTED');
         }
         if (pathname === '/api/new-year') {
           if (request.method !== 'POST') throw problem(405, 'METHOD_REJECTED');
