@@ -225,7 +225,8 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
         if (pathname === '/api/shift-closeout') {
           const user = authorized('canViewShiftCloseout');
           if (request.method !== 'GET') throw problem(405,'METHOD_REJECTED');
-          return json(response,200,closeout.read(url.searchParams,user));
+          const value = closeout.read(url.searchParams,user);
+          return json(response,200,{...value, mood: value.scope ? mood.closeoutState(value.scope,user) : null});
         }
         if (pathname === '/api/appearance' && request.method === 'PUT') return json(response, 200, appearance.set(await jsonBody(request, 1024), currentUser()));
         if (pathname === '/api/admin/activity') {
@@ -344,9 +345,9 @@ function createHubServer({filename, publicOrigin, allowHttp = false, taskTimezon
           const input = await jsonBody(request);
           return json(response, 200, pathname.endsWith('/prompt') ? teamRatings.prompt(input, currentUser()) : teamRatings.rate(input, currentUser()));
         }
-        if (pathname === '/api/mood/summary') {
+        if (pathname === '/api/mood/month') {
           if (request.method !== 'GET') throw problem(405, 'METHOD_REJECTED');
-          return json(response, 200, mood.summary(currentUser()));
+          return json(response, 200, mood.month(url.searchParams.get('month'), currentUser()));
         }
         if (pathname === '/api/mood') {
           if (request.method === 'GET') return json(response, 200, mood.status(currentUser()));

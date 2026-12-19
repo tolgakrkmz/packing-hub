@@ -14,7 +14,7 @@
 @media(prefers-reduced-motion:reduce){.robot-eyes,.robot-wave{animation:none!important}}
 .robot-mood{position:fixed;right:18px;bottom:90px;z-index:41;width:min(380px,calc(100vw - 36px));padding:16px 18px;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.5);color:var(--text)}
 .robot-mood[hidden],.robot-mood [hidden]{display:none}.robot-mood h2{font-size:17px;margin:2px 0 12px}.robot-mood p{margin:4px 0;font-size:13px}
-.robot-mood-shift{color:var(--teal)}.robot-mood-note,.robot-mood-previous{color:var(--text-muted);font-size:13px}.robot-mood-status{color:var(--amber);min-height:18px}
+.robot-mood-shift{color:var(--teal)}.robot-mood-note{color:var(--text-muted);font-size:13px}.robot-mood-status{color:var(--amber);min-height:18px}
 .robot-mood-faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
 .robot-mood-face{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;min-height:44px;border:1px solid transparent;border-radius:10px;background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}
 .robot-mood-face svg{width:40px;height:40px}.robot-mood-face circle:first-child{stroke-width:2.5}.robot-mood-face path{fill:none;stroke-width:2.5;stroke-linecap:round}
@@ -22,5 +22,5 @@
 .robot-mood-face[data-score="1"]{--c:var(--red);--d:var(--coral-dark)}.robot-mood-face[data-score="2"]{--c:var(--coral);--d:var(--coral-dark)}.robot-mood-face[data-score="3"]{--c:var(--text-muted);--d:var(--panel-2)}.robot-mood-face[data-score="4"]{--c:var(--teal);--d:var(--teal-dark)}.robot-mood-face[data-score="5"]{--c:var(--amber);--d:var(--amber-dark)}
 .robot-mood-face circle:first-child{fill:var(--d);stroke:var(--c)}.robot-mood-face circle{fill:var(--c)}.robot-mood-face path{stroke:var(--c)}
 .robot-mood-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
-.robot-mood-skip{background:none;border:0;padding:8px 0;min-height:44px;color:var(--teal);font:inherit;font-size:13px;cursor:pointer}.robot-mood-skip:hover{text-decoration:underline}
+.robot-mood-later{background:none;border:0;padding:8px 0;min-height:44px;color:var(--teal);font:inherit;font-size:13px;cursor:pointer}.robot-mood-later:hover{text-decoration:underline}
 @media(max-width:640px){.robot-mood{right:10px;left:10px;width:auto;bottom:84px}}

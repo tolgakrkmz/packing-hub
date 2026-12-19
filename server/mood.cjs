@@ -1,45 +1,67 @@
-/* The robot's start-of-shift question "How do you feel today?", asked to shift leads only. Anonymous: who answered and the scores
-   are kept in separate tables without times or insertion order, and scores are counted per day, never per shift: a shift usually
-   has one lead, so a per-shift score would be that person's score. */
+/* Paketko asks each shift lead "How do you feel today?" for their own team's shift. Confidential, not anonymous: the lead is told
+   that management sees the answer, and readers of team ratings get it per shift in Statistics. One answer per lead and shift. */
 const {problem, shiftSchedule} = require('./store.cjs');
 const {can} = require('./permissions.cjs');
-const SCORES = [1, 2, 3, 4, 5];
-// A score split or average is shown only from this many scores, and only for finished days: a running day would reveal each new score.
-const MIN_ANSWERS = 3, WEEK = 7;
-const isLead = user => user.taskSupervisor === true;
+const SCORES = [1, 2, 3, 4, 5], TEAMS = [...shiftSchedule.TEAMS, 'СТИКЕРИ'], HOUR = 3600000;
+// The question stays open after the end of the shift for the reports that come later.
+const GRACE = 2 * HOUR;
+const isLead = user => user.taskSupervisor === true && TEAMS.includes(user.taskTeam);
+const same = (a, b) => !!a && !!b && a.date === b.date && a.team === b.team && Number(a.shiftCode) === Number(b.shiftCode);
 function createMood(store, {now = Date.now} = {}) {
   const {db} = store;
-  db.exec(`CREATE TABLE IF NOT EXISTS mood_answers(user_id INTEGER NOT NULL, date TEXT NOT NULL, shift_code INTEGER NOT NULL, PRIMARY KEY(user_id,date,shift_code)) WITHOUT ROWID;
-    CREATE TABLE IF NOT EXISTS mood_counts(date TEXT NOT NULL, score INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(date,score)) WITHOUT ROWID;`);
-  const shift = () => { const {date, shiftCode} = shiftSchedule.current(new Date(now())); return {date, shiftCode}; };
-  const lead = user => { if (!isLead(user)) throw problem(403, 'FORBIDDEN'); };
-  function status(user) {
-    lead(user);
-    const {date, shiftCode} = shift();
-    const answered = !!db.prepare('SELECT 1 FROM mood_answers WHERE user_id=? AND date=? AND shift_code=?').get(user.id, date, shiftCode);
-    const {count, total} = db.prepare('SELECT coalesce(sum(count),0) AS count, coalesce(sum(score*count),0) AS total FROM mood_counts WHERE date>=? AND date<?').get(shiftSchedule.addDays(date, -WEEK), date);
-    return {date, shiftCode, answered, week: count >= MIN_ANSWERS ? {count, average: Math.round(total / count * 10) / 10} : null};
+  db.exec(`CREATE TABLE IF NOT EXISTS shift_moods(user_id INTEGER NOT NULL, date TEXT NOT NULL, team TEXT NOT NULL, shift_code INTEGER NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id,date,team,shift_code));
+    CREATE INDEX IF NOT EXISTS shift_moods_date ON shift_moods(date);`);
+  const intervalFor = (team, date) => store.productionAccess.interval(date, team);
+  // The lead's own team's shift that is running, or ended less than GRACE ago; the latest one wins.
+  function scopeFor(user) {
+    if (!isLead(user)) return null;
+    const at = now(), today = shiftSchedule.sofiaDate(new Date(at));
+    let found = null;
+    for (const date of [shiftSchedule.addDays(today, -1), today]) {
+      const interval = intervalFor(user.taskTeam, date);
+      if (interval && at >= interval.start && at < interval.end + GRACE) found = {date, team: user.taskTeam, shiftCode: interval.code, interval};
+    }
+    return found;
   }
-  // One answer per lead and shift; "skip" closes the question without a score. A repeated request keeps the first answer.
+  const answerFor = (user, scope) => db.prepare('SELECT score FROM shift_moods WHERE user_id=? AND date=? AND team=? AND shift_code=?').get(user.id, scope.date, scope.team, scope.shiftCode);
+  function status(user) {
+    if (!isLead(user)) throw problem(403, 'FORBIDDEN');
+    const found = scopeFor(user);
+    if (!found) return {scope: null, answered: false, closing: false};
+    const {interval, ...scope} = found;
+    return {scope, answered: !!answerFor(user, scope), closing: now() >= interval.end - HOUR};
+  }
+  // The first answer of a shift is kept; a repeated request changes nothing.
   function answer(input, user) {
-    lead(user);
-    if (!input || typeof input !== 'object' || Object.keys(input).length !== 1 || !(SCORES.includes(input.score) || input.skip === true)) throw problem(400, 'INVALID_MOOD');
-    const {date, shiftCode} = shift();
-    store.transaction(() => {
-      const fresh = db.prepare('INSERT OR IGNORE INTO mood_answers(user_id,date,shift_code) VALUES(?,?,?)').run(user.id, date, shiftCode).changes;
-      if (fresh && input.score) db.prepare('INSERT INTO mood_counts(date,score,count) VALUES(?,?,1) ON CONFLICT(date,score) DO UPDATE SET count=count+1').run(date, input.score);
-    });
+    if (!isLead(user)) throw problem(403, 'FORBIDDEN');
+    if (!input || typeof input !== 'object' || Object.keys(input).length !== 1 || !SCORES.includes(input.score)) throw problem(400, 'INVALID_MOOD');
+    const found = scopeFor(user);
+    if (!found) throw problem(409, 'NO_SHIFT');
+    db.prepare('INSERT OR IGNORE INTO shift_moods(user_id,date,team,shift_code,score,at) VALUES(?,?,?,?,?,?)').run(user.id, found.date, found.team, found.shiftCode, input.score, now());
     return status(user);
   }
-  // Statistics readers see finished days: how many answered and skipped, and the score split only from MIN_ANSWERS scores.
-  function summary(user) {
-    if (!can(user, 'canViewStatistics')) throw problem(403, 'FORBIDDEN');
-    const days = new Map(), today = shift().date;
-    for (const row of db.prepare('SELECT date,count(*) AS answers FROM mood_answers WHERE date<? GROUP BY date').all(today)) days.set(row.date, {date: row.date, answers: row.answers, scored: 0, scores: [0, 0, 0, 0, 0]});
-    for (const row of db.prepare('SELECT date,score,count FROM mood_counts').all()) { const found = days.get(row.date); if (found) { found.scored += row.count; found.scores[row.score - 1] = row.count; } }
-    for (const found of days.values()) if (found.scored < MIN_ANSWERS) found.scores = null;
-    return {minAnswers: MIN_ANSWERS, days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date))};
+  // The shift closeout counts an unanswered question as one more obligation, for the lead's own current shift only.
+  function closeoutState(scope, user) {
+    const found = scopeFor(user);
+    if (!found || !same(found, scope)) return null;
+    const row = answerFor(user, found);
+    return row ? {state: 'answered', score: row.score} : {state: 'missing'};
   }
-  return {status, answer, summary};
+  function month(value, user) {
+    if (!can(user, 'canViewRatings')) throw problem(403, 'FORBIDDEN');
+    if (typeof value !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) throw problem(400, 'INVALID_MONTH');
+    const first = value + '-01', next = shiftSchedule.addDays(first, 31).slice(0, 8) + '01', at = now();
+    const entries = db.prepare('SELECT m.date,m.shift_code AS shiftCode,m.team,m.score,u.username AS name FROM shift_moods m LEFT JOIN users u ON u.id=m.user_id WHERE m.date>=? AND m.date<? ORDER BY m.date,m.shift_code,m.team').all(first, next).map(row => ({...row}));
+    // Teams without an active shift lead are left out; their answers, if any, still show.
+    const led = new Set(db.prepare('SELECT DISTINCT task_team AS team FROM users WHERE task_supervisor=1 AND active=1 AND deleted_at IS NULL').all().map(row => row.team));
+    const teams = TEAMS.map(team => {
+      let expected = 0;
+      for (let date = first; date < next; date = shiftSchedule.addDays(date, 1)) { const interval = intervalFor(team, date); if (interval && interval.start <= at) expected++; }
+      const own = entries.filter(entry => entry.team === team), shifts = new Set(own.map(entry => entry.date + '/' + entry.shiftCode));
+      return {team, expected, answered: shifts.size, average: own.length ? Math.round(own.reduce((sum, entry) => sum + entry.score, 0) / own.length * 10) / 10 : null, low: own.filter(entry => entry.score <= 2).length};
+    }).filter(row => led.has(row.team) || row.answered);
+    return {month: value, teams, entries};
+  }
+  return {status, answer, closeoutState, month};
 }
-module.exports = {createMood, MIN_ANSWERS};
+module.exports = {createMood};

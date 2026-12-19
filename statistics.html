@@ -626,6 +626,19 @@
       <p class="wf-subtitle pair-stats-hint">Оценката и присъствието са отделни показатели. Изпълнението на таргетите е в „Двойки и таргети“. Причина за отсъствие не се записва.</p>
       <div id="ratingsBody"></div>
     </section>
+    <section class="workforce-dashboard pair-stats mood-stats" aria-labelledby="moodTitle">
+      <div class="wf-head">
+        <div>
+          <div class="dashboard-eyebrow">Пакетко пита</div>
+          <h2 class="wf-title" id="moodTitle">Как се чувстват началник смените</h2>
+          <div class="wf-subtitle">Отговорът на всеки началник за неговата смяна. Началниците знаят, че отговорът е поверителен и се вижда от ръководството.</div>
+        </div>
+        <div class="wf-head-right pair-stats-filters">
+          <label for="moodMonth">Месец<select class="dashboard-select" id="moodMonth"></select></label>
+        </div>
+      </div>
+      <div id="moodBody"></div>
+    </section>
     </div>
     <div class="stats-section" id="statsDowntime" data-stats-panel="downtime" role="tabpanel" aria-labelledby="statsTabDowntime" hidden>
     <div class="panel">
@@ -678,6 +691,7 @@
 <script src="js/statistics-comparison.js"></script>
 <script src="js/team-ratings-statistics-model.js"></script>
 <script src="js/team-ratings-report.js"></script>
+<script src="js/mood-report.js"></script>
 <script src="js/statistics-navigation.js"></script>
 <script src="js/statistics-helpers.js"></script>
 <script src="js/statistics-production.js"></script>

@@ -14,7 +14,8 @@
     const production=value.availability.production,pairs=value.availability.pairs;
     if(production!==true||pairs!==true)return neutral('Няма пълен достъп');
     if(production&&!['missing','entered'].includes(value.production?.state)||pairs&&(!Number.isSafeInteger(value.pairs?.pending)||value.pairs.pending<0))return neutral('Проверката е недостъпна');
-    const count=(production&&value.production.state==='missing'?1:0)+(pairs?value.pairs.pending:0);
+    // Paketko's question counts only for the lead's own current shift (server/mood.cjs).
+    const count=(production&&value.production.state==='missing'?1:0)+(pairs?value.pairs.pending:0)+(value.mood?.state==='missing'?1:0);
     if(count)return {state:'missing',text:count+' '+(count===1?'липса':'липси')};
     return {state:'complete',text:'Всичко е отчетено'};
   }
@@ -41,6 +42,7 @@
     }
     for(const module of ['production-log','pair-targets','accounts','production-access'])hub.watch(module,refresh);
     setInterval(refresh,30000);
+    document.addEventListener('hub-mood-answered',refresh);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
     refresh();
   }

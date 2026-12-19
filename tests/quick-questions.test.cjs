@@ -39,8 +39,7 @@ test('every text of every question has an English translation', () => {
 });
 test('every question runs on empty data and on the fictional demo data without throwing', () => {
   const input = {production: demo('production-log').entries, goalTons: demo('production-log').goalTons, downtime: demo('line-downtime').entries, pairs: demo('pair-targets').entries,
-    workforce: {totalActive: 4, stickers: 1, auto: {А: 1, Б: 1, В: 1, Г: 1}, manual: {А: 0, Б: 0, В: 0, Г: 0}, production: {А: 1, Б: 1, В: 1, Г: 1}},
-    mood: [{date: '2026-10-01', answers: 4, scored: 3, scores: [0, 0, 1, 1, 1]}]};
+    workforce: {totalActive: 4, stickers: 1, auto: {А: 1, Б: 1, В: 1, Г: 1}, manual: {А: 0, Б: 0, В: 0, Г: 0}, production: {А: 1, Б: 1, В: 1, Г: 1}}};
   for (const question of model.catalog) {
     const blank = ask(question.id, range), filled = ask(question.id, {...input, from: '2026-09-01', to: '2026-10-31'});
     assert.ok(blank.empty || blank.rows || blank.lines, question.id);
@@ -162,11 +161,4 @@ test('a streak counts only the misses at the end of a pair history', () => {
   const result = ask('pairStreak', {pairs: entries, ...range});
   assert.deepEqual(result.rows.map(row => [row.name, row.facts[0][1]]), [['Демо s1 + Демо s2', '3']]);
   assert.equal(ask('pairStreak', {pairs: repeat(['u1', 'u2'], '2026-11-02', [false, true]), ...range}).empty, model.T.noStreak);
-});
-test('mood answers sum every day but split scores only where a day has enough of them', () => {
-  const mood = [{date: '2026-11-02', answers: 5, scored: 4, scores: [0, 1, 0, 1, 2]}, {date: '2026-11-03', answers: 2, scored: 1, scores: null}, {date: '2026-10-30', answers: 3, scored: 3, scores: [3, 0, 0, 0, 0]}];
-  const answer = ask('mood', {mood, ...range});
-  assert.deepEqual(answer.lines.map(line => line[1]), ['7', '5', '2', '2', '4 / 5', '1']);
-  assert.deepEqual(answer.rows.map(row => [row.name, row.facts[0][1]]), [['Супер', '2'], ['Добре', '1'], ['Нормално', '0'], ['Уморен', '1'], ['Зле', '0']]);
-  assert.equal(ask('mood', range).empty, model.T.noData);
 });

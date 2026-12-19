@@ -15,8 +15,6 @@ const QuickQuestions = (() => {
     pace: 'Среден тонаж на ден до сега', projection: 'Прогноза за края на месеца', needPerDay: 'Нужни на ден до края', verdict: 'Оценка', onTrack: 'Целта е в обсега', offTrack: 'При това темпо целта не се изпълнява', goalDone: 'Целта е изпълнена', monthOver: 'Месецът е приключил',
     daysCounted: 'Дни с отчети', streak: 'Поредни непостигнати', lastReport: 'Последен отчет', noStreak: 'Няма двойки с две или повече поредни непостигнати цели.', noRepeat: 'Няма причина, повтаряна поне два пъти при един екип.',
     mon: 'Понеделник', tue: 'Вторник', wed: 'Сряда', thu: 'Четвъртък', fri: 'Петък', sat: 'Събота', sun: 'Неделя',
-    qMood: 'Как се чувстват хората?', moodAnswered: 'Отговорили', moodSkipped: 'Пропуснали', moodScored: 'С оценка', moodAverage: 'Средно настроение', moodDays: 'Дни с отговори',
-    moodHidden: 'Дни под 3 оценки (скрити)', mood1: 'Зле', mood2: 'Уморен', mood3: 'Нормално', mood4: 'Добре', mood5: 'Супер',
     qCompare: 'Как сме спрямо предходния период?', qHeadcount: 'Колко хора има по екипи?',
     totalOutput: 'Общ тонаж', scrap: 'Брак', reports: 'Получени отчети', avgReport: 'Среден тонаж на отчет', avgDay: 'Среден тонаж на ден', share: 'Дял',
     scrapRate: 'Процент брак', day: 'Ден', month: 'Месец', goal: 'Месечна цел', achieved: 'Постигнато', goalPct: 'Изпълнение на целта', remaining: 'Остава',
@@ -246,18 +244,9 @@ const QuickQuestions = (() => {
     {id: 'headcount', group: 'gPeople', title: 'qHeadcount', needs: ['workforce'], team: false, run(input) {
       const counts = input.workforce; if (!counts) return {empty: T.noData};
       return {lines: [fact(T.activePeople, counts.totalActive), fact(T.stickers, counts.stickers)], rows: ['А', 'Б', 'В', 'Г'].map(team => ({name: team, facts: [fact(T.auto, counts.auto[team]), fact(T.manual, counts.manual[team]), fact(T.inProduction, counts.production[team])]}))};
-    }},
-    // Anonymous start-of-shift answers of shift leads, per finished day (server/mood.cjs): a day with too few scores counts only as answered.
-    {id: 'mood', group: 'gPeople', title: 'qMood', needs: ['mood'], team: false, run(input) {
-      const rows = inRange(input.mood, input); if (!rows.length) return {empty: T.noData};
-      const shown = rows.filter(row => row.scores), split = [0, 1, 2, 3, 4].map(index => shown.reduce((total, row) => total + row.scores[index], 0));
-      const counted = split.reduce((total, value) => total + value, 0), points = split.reduce((total, value, index) => total + value * (index + 1), 0);
-      const answered = sum(rows, 'answers'), scored = sum(rows, 'scored');
-      return {lines: [fact(T.moodAnswered, answered), fact(T.moodScored, scored), fact(T.moodSkipped, answered - scored), fact(T.moodDays, rows.length), fact(T.moodAverage, counted ? n1.format(points / counted) + ' / 5' : '—'), ...(rows.length > shown.length ? [fact(T.moodHidden, rows.length - shown.length)] : [])],
-        rows: counted ? split.map((count, index) => ({name: T['mood' + (index + 1)], facts: [fact(T.count, count), fact(T.share, pct(share(count, counted)))]})).reverse() : []};
     }}
   ];
-  const empty = {production: [], downtime: [], pairs: [], workforce: null, goalTons: 0, mood: []};
+  const empty = {production: [], downtime: [], pairs: [], workforce: null, goalTons: 0};
   const ask = (id, input) => catalog.find(question => question.id === id).run({...empty, ...input});
   return {MIN_REPORTS, T, catalog, period, ask};
 })();
