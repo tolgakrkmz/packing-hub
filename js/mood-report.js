@@ -22,9 +22,9 @@
       $('moodBody').innerHTML = `<div class="ps-content"><div class="wf-card"><div class="wf-card-title">По екипи</div><div class="wf-card-sub">Средно настроение, отговорени смени от започналите по график и ниски отговори.</div><div class="ps-teams">${value.teams.map(team => `<div class="ps-team" data-team="${escape(team.team)}">
         <div class="ps-team-head"><b><span>Екип</span> ${escape(team.team)}</b><span class="status-chip ${tone(team.average)}">${number(team.average)} / 5</span></div>
         <div class="ps-team-meta"><span>Отговорени смени:</span> ${team.answered} / ${team.expected} · <span>Ниски (Зле, Уморен):</span> ${team.low}</div></div>`).join('')}</div></div>
-      <div class="wf-card"><div class="wf-card-title">Всички отговори</div>${value.entries.length ? `<div class="pair-stats-scroll"><table class="stats-table"><thead><tr><th>Дата</th><th>Смяна</th><th>Екип</th><th>Началник</th><th>Настроение</th></tr></thead><tbody>${value.entries.map(entry => `<tr>
+      <div class="wf-card"><div class="wf-card-title">Всички отговори</div>${value.entries.length ? `<div class="pair-stats-scroll"><table class="stats-table"><thead><tr><th>Дата</th><th>Смяна</th><th>Екип</th><th>Началник</th><th>Настроение</th><th>Коментар</th></tr></thead><tbody>${value.entries.map(entry => `<tr>
         <td>${dayText(entry.date)}</td><td>${shifts[entry.shiftCode] || ''}</td><td>${escape(entry.team)}</td><td><span translate="no">${escape(entry.name)}</span></td>
-        <td><span class="status-chip ${tone(entry.score)}">${faces[entry.score]} · ${entry.score} / 5</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="ps-empty">Още няма отговори за този месец.</div>'}</div></div>`;
+        <td><span class="status-chip ${tone(entry.score)}">${faces[entry.score]} · ${entry.score} / 5</span></td><td>${escape(entry.note || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ps-empty">Още няма отговори за този месец.</div>'}</div></div>`;
     } catch (error) { if (ticket === sequence) $('moodBody').innerHTML = `<div class="empty">${escape(error.message || 'Справката не е заредена.')}</div>`; }
   }
   $('moodMonth').addEventListener('change', refresh);

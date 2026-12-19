@@ -18,13 +18,14 @@ const HubRobot = (() => {
   const panel = document.createElement('section');
   panel.className = 'robot-mood'; panel.hidden = true; panel.setAttribute('aria-label', 'Как се чувстваш днес?');
   panel.innerHTML = `<p class="robot-mood-shift"></p><h2></h2><div class="robot-mood-faces"></div>
+<textarea class="robot-mood-text" rows="2" maxlength="500" placeholder="По желание: искаш ли да добавиш нещо?" aria-label="Коментар по желание"></textarea>
 <p class="robot-mood-note">Поверително · вижда се само от ръководството</p>
-<div class="robot-mood-foot"><button type="button" class="robot-mood-later">По-късно</button></div>
+<div class="robot-mood-foot"><button type="button" class="robot-mood-later">По-късно</button><button type="button" class="robot-mood-send" disabled>Изпрати</button></div>
 <p class="robot-mood-status" role="status" aria-live="polite"></p>`;
   const $ = selector => panel.querySelector(selector), facesBox = $('.robot-mood-faces');
   for (const [score, label, mouth] of faces) {
     const choice = document.createElement('button'), svg = document.createElementNS(ns, 'svg');
-    choice.type = 'button'; choice.className = 'robot-mood-face'; choice.dataset.score = score;
+    choice.type = 'button'; choice.className = 'robot-mood-face'; choice.dataset.score = score; choice.setAttribute('aria-pressed', 'false');
     svg.setAttribute('viewBox', '-25 -25 50 50'); svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = `<circle r="23"/><circle cx="-7" cy="-5" r="2.4"/><circle cx="7" cy="-5" r="2.4"/><path d="${mouth}"/>`;
     const text = document.createElement('span'); text.textContent = label;
@@ -40,20 +41,27 @@ const HubRobot = (() => {
     const scope = state.scope;
     $('.robot-mood-shift').textContent = scope ? shiftName[scope.shiftCode] + ' · Екип ' + scope.team : '';
     $('h2').textContent = !scope ? 'Сега нямаш смяна.' : state.answered ? 'Благодаря! Приятна смяна.' : greeting[scope.shiftCode] + ' Как се чувстваш днес?';
-    facesBox.hidden = $('.robot-mood-note').hidden = $('.robot-mood-later').hidden = !scope || state.answered;
+    facesBox.hidden = $('.robot-mood-text').hidden = $('.robot-mood-note').hidden = $('.robot-mood-later').hidden = $('.robot-mood-send').hidden = !scope || state.answered;
     $('.robot-mood-status').textContent = message;
   }
   async function send(score) {
     panel.querySelectorAll('button').forEach(item => { item.disabled = true; });
     try {
-      state = await HubServer.send('/api/mood', 'POST', {score}); render();
+      state = await HubServer.send('/api/mood', 'POST', {score, note: $('.robot-mood-text').value}); render();
       if (score >= 4) { button.classList.add('robot-cheer'); setTimeout(() => button.classList.remove('robot-cheer'), 4000); }
       document.dispatchEvent(new CustomEvent('hub-mood-answered'));
       closing = setTimeout(() => show(false), 3500);
     } catch { $('.robot-mood-status').textContent = 'Отговорът не е записан. Опитайте отново.'; }
-    finally { panel.querySelectorAll('button').forEach(item => { item.disabled = false; }); }
+    finally { panel.querySelectorAll('button').forEach(item => { item.disabled = false; }); $('.robot-mood-send').disabled = !picked(); }
   }
-  facesBox.addEventListener('click', event => { const choice = event.target.closest('.robot-mood-face'); if (choice) send(Number(choice.dataset.score)); });
+  // A face only picks; Send saves it together with the optional comment.
+  const picked = () => facesBox.querySelector('[aria-pressed="true"]');
+  facesBox.addEventListener('click', event => {
+    const choice = event.target.closest('.robot-mood-face'); if (!choice) return;
+    facesBox.querySelectorAll('.robot-mood-face').forEach(face => face.setAttribute('aria-pressed', String(face === choice)));
+    $('.robot-mood-send').disabled = false;
+  });
+  $('.robot-mood-send').addEventListener('click', () => { if (picked()) send(Number(picked().dataset.score)); });
   $('.robot-mood-later').addEventListener('click', () => { try { localStorage.setItem(laterKey(), '1'); } catch {} show(false); button.focus(); });
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') { show(false); button.focus(); } });
   // An open mood bubble closes first; without quick questions the robot opens the bubble.
